@@ -65,7 +65,7 @@ async function scrapeSingleSeries(series) {
       type: cardType,
       color: cleanText($, dl, '.color'),
       cost_or_life: cleanText($, dl, '.cost'),
-      attribute: cleanText($, dl, '.attribute i') || cleanText($, dl, '.attribute'),
+      attribute: parseAttribute($, dl),
       power: cleanText($, dl, '.power'),
       counter: cleanText($, dl, '.counter'),
       block: cleanText($, dl, '.block'),
@@ -79,6 +79,41 @@ async function scrapeSingleSeries(series) {
   }
   return seriesCards;
 }
+
+/**
+ * 專門解析官網 .attribute 區塊的屬性文字（相容文字節點、img alt 與檔名）
+ */
+function parseAttribute($, dl) {
+  const attrBox = dl.find('.attribute').clone();
+  if (!attrBox.length) return '-';
+  attrBox.find('h3').remove();
+
+  // 1. 優先讀取純文字（例如 <i>打</i> 或直接寫在 div 內的文字）
+  const directText = attrBox.text().replace(/\s+/g, '').trim();
+  if (directText && directText !== '-') return directText;
+
+  // 2. 若文字藏在 <img> 的 alt 屬性中（這就是瀏覽器反白複製能複製到文字的原因）
+  const img = attrBox.find('img');
+  const altText = img.attr('alt')?.trim();
+  if (altText) return altText;
+
+  // 3. 保底方案：從圖檔檔名反推（例如 ico_type01.png -> 打）
+  const src = img.attr('src') || '';
+  const iconMap = {
+    type01: '打',
+    type02: '斬',
+    type03: '特',
+    type04: '射',
+    type05: '知',
+  };
+  for (const [key, label] of Object.entries(iconMap)) {
+    if (src.includes(key)) return label;
+  }
+
+  return '-';
+}
+
+
 
 async function main() {
   const allSeriesList = await fetchAllSeriesList();
