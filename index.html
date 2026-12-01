@@ -2,6 +2,9 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>OPTCG 航海王卡牌資料庫 & 組牌器</title>
   <style>
@@ -41,7 +44,8 @@
       top: 0;
       z-index: 30;
     }
-    header h1 { font-size: 1.08rem; color: var(--accent); }
+    header h1 { font-size: 1.08rem; color: var(--accent); display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+    .build-tag { font-size: 0.72rem; color: var(--muted); font-weight: 400; }
     .file-loader { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; flex-wrap: wrap; }
 
     .btn {
@@ -540,7 +544,10 @@
 <body>
 
 <header>
-  <h1>OPTCG 航海王卡牌組牌器</h1>
+  <h1>
+    OPTCG 航海王卡牌組牌器
+    <span class="build-tag">版本：{{BUILD_VERSION}}</span>
+  </h1>
   <div class="file-loader">
     <span id="loadStatus">正在同步最新版本卡表...</span>
     <button class="btn btn-secondary btn-sm" id="reloadLatestBtn" title="強制重新抓取 GitHub 最新卡表">同步卡表</button>
@@ -856,8 +863,7 @@
       .trim();
   };
 
-  // 支援一般瀏覽模式 (q=85) 與匯出高畫質模式 (q=95)
-function getCardImageSrc(card) {
+  function getCardImageSrc(card) {
     if (!card) return '';
     if (card.local_image) return card.local_image;
     if (!card.image_url) return '';
@@ -1566,7 +1572,7 @@ function getCardImageSrc(card) {
     showToast(`已成功匯入 ${importedCount} 張主牌組卡片！`);
   });
 
-document.getElementById('exportImageBtn').addEventListener('click', async () => {
+  document.getElementById('exportImageBtn').addEventListener('click', async () => {
     if (!deckLeader && deckEntries.size === 0) {
       showToast('請先加入卡片再匯出圖片！', true);
       return;
@@ -1871,15 +1877,13 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
     reader.readAsText(file, 'utf-8');
   });
 
-document.getElementById('forceRefreshBtn').addEventListener('click', async () => {
+  document.getElementById('forceRefreshBtn').addEventListener('click', async () => {
     showToast('正在清除快取並重新載入網頁...');
     try {
-      // 1. 清除 Cache Storage 快取（若瀏覽器或 PWA 有建立快取）
       if ('caches' in window) {
         const cacheNames = await caches.keys();
         await Promise.all(cacheNames.map((name) => caches.delete(name)));
       }
-      // 2. 解除任何舊版 Service Worker 註冊
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();
         await Promise.all(registrations.map((reg) => reg.unregister()));
@@ -1888,12 +1892,11 @@ document.getElementById('forceRefreshBtn').addEventListener('click', async () =>
       console.warn('快取清理略過：', err);
     }
 
-    // 3. 透過附加最新時間戳記參數強制繞過瀏覽器網址快取並重整
     const url = new URL(window.location.href);
     url.searchParams.set('v', Date.now());
     window.location.replace(url.toString());
   });
-  
+
   loadLatestCardsFromGitHub(false);
 </script>
 </body>
