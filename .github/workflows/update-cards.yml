@@ -1,0 +1,41 @@
+name: Auto Update OPTCG Cards
+
+on:
+  schedule:
+    # 每週五台灣時間 12:00（UTC 04:00，配合官方通常週五更新卡表）自動執行
+    - cron: '0 4 * * 5'
+  workflow_dispatch: # 允許在 GitHub 網頁上手動點擊按鈕隨時更新
+
+permissions:
+  contents: write # 賦予機器人將最新 all_cards.json 寫回儲存庫的權限
+
+jobs:
+  scrape-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. 檢出儲存庫程式碼
+        uses: actions/checkout@v4
+
+      - name: 2. 安裝 Node.js 20 環境
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 3. 安裝 cheerio 套件
+        run: npm install
+
+      - name: 4. 執行官網卡表爬蟲
+        run: node scrape_all.js
+
+      - name: 5. 檢查資料是否有變動並自動提交
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add all_cards.json
+          if git diff --staged --quiet; then
+            echo "卡表資料無變動，略過提交。"
+          else
+            git commit -m "chore: 自動更新最新航海王卡表資料"
+            git push
+          fi
