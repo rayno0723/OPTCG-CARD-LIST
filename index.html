@@ -544,6 +544,7 @@
   <div class="file-loader">
     <span id="loadStatus">正在同步最新版本卡表...</span>
     <button class="btn btn-secondary btn-sm" id="reloadLatestBtn" title="強制重新抓取 GitHub 最新卡表">同步卡表</button>
+    <button class="btn btn-secondary btn-sm" id="forceRefreshBtn" title="清除快取並重新載入最新網頁程式">強制重整</button>
     <label class="btn btn-sm" for="jsonFileInput">載入 JSON</label>
     <input type="file" id="jsonFileInput" accept=".json" style="display:none" />
   </div>
@@ -1870,6 +1871,29 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
     reader.readAsText(file, 'utf-8');
   });
 
+document.getElementById('forceRefreshBtn').addEventListener('click', async () => {
+    showToast('正在清除快取並重新載入網頁...');
+    try {
+      // 1. 清除 Cache Storage 快取（若瀏覽器或 PWA 有建立快取）
+      if ('caches' in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map((name) => caches.delete(name)));
+      }
+      // 2. 解除任何舊版 Service Worker 註冊
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map((reg) => reg.unregister()));
+      }
+    } catch (err) {
+      console.warn('快取清理略過：', err);
+    }
+
+    // 3. 透過附加最新時間戳記參數強制繞過瀏覽器網址快取並重整
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', Date.now());
+    window.location.replace(url.toString());
+  });
+  
   loadLatestCardsFromGitHub(false);
 </script>
 </body>
