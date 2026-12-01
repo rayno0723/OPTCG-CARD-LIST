@@ -1579,13 +1579,13 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
         return ca !== cb ? ca - cb : a.card.uid.localeCompare(b.card.uid);
       });
 
-      // 適中清晰版面參數（單張 240x335，總寬度 1600px，兼顧清晰度與手機匯出速度）
-      const COLS = 6;
-      const CARD_W = 240;
-      const CARD_H = 335;
-      const GAP = 16;
-      const PADDING = 32;
-      const HEADER_H = 360;
+      // 一排 5 張 + 單張 360x502（總寬度 1968px），卡片效果文字清晰且不卡頓
+      const COLS = 5;
+      const CARD_W = 360;
+      const CARD_H = 502;
+      const GAP = 20;
+      const PADDING = 44;
+      const HEADER_H = 420;
 
       const rows = Math.max(1, Math.ceil(sorted.length / COLS));
       const canvasW = PADDING * 2 + COLS * CARD_W + (COLS - 1) * GAP;
@@ -1598,7 +1598,7 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
-      // 附帶 6 秒逾時保護的圖片載入器，避免單張卡頓導致整個匯出卡死
+      // 附帶 6 秒逾時保護的圖片載入器，直接複用 q=85 快取
       const loadImgSafe = (card) =>
         new Promise((resolve) => {
           const url = getCardImageSrc(card);
@@ -1632,7 +1632,6 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
           img.src = url;
         });
 
-      // 並行載入領航卡與所有主牌組卡片，大幅縮短等待時間
       const [leaderImg, cardImgs] = await Promise.all([
         deckLeader ? loadImgSafe(deckLeader) : Promise.resolve(null),
         Promise.all(sorted.map(({ card }) => loadImgSafe(card))),
@@ -1647,29 +1646,29 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
       ctx.fillRect(PADDING, PADDING, canvasW - PADDING * 2, HEADER_H - PADDING * 1.5);
 
       if (leaderImg) {
-        ctx.drawImage(leaderImg, PADDING + 20, PADDING + 20, 195, 272);
+        ctx.drawImage(leaderImg, PADDING + 24, PADDING + 24, 232, 324);
       }
 
-      const textX = PADDING + 245;
+      const textX = PADDING + 290;
       const deckName = document.getElementById('deckNameInput').value.trim() || 'OPTCG 牌組';
       ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 38px "Microsoft JhengHei", sans-serif';
-      ctx.fillText(deckName, textX, PADDING + 65);
+      ctx.font = 'bold 44px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(deckName, textX, PADDING + 76);
 
       ctx.fillStyle = '#f1f5f9';
-      ctx.font = '22px "Microsoft JhengHei", sans-serif';
+      ctx.font = '26px "Microsoft JhengHei", sans-serif';
       ctx.fillText(
         `領航卡：${deckLeader ? `${deckLeader.name} (${deckLeader.uid})` : '未指定'}  |  主牌組：${getMainDeckTotal()} / 50 張`,
         textX,
-        PADDING + 110
+        PADDING + 128
       );
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '20px "Microsoft JhengHei", sans-serif';
+      ctx.font = '23px "Microsoft JhengHei", sans-serif';
       ctx.fillText(
         `${document.getElementById('typeBreakdown').textContent}   |   ${document.getElementById('counterBreakdown').innerText.replace(/\n/g, '  ')}`,
         textX,
-        PADDING + 148
+        PADDING + 172
       );
 
       // 繪製費用曲線長條圖
@@ -1679,21 +1678,21 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
       });
       const maxC = Math.max(1, ...curve);
       curve.forEach((val, idx) => {
-        const bx = textX + idx * 58;
-        const by = PADDING + 268;
-        const bh = Math.round((val / maxC) * 80);
+        const bx = textX + idx * 72;
+        const by = PADDING + 312;
+        const bh = Math.round((val / maxC) * 95);
         ctx.fillStyle = '#334155';
-        ctx.fillRect(bx, by - 80, 40, 80);
+        ctx.fillRect(bx, by - 95, 50, 95);
         if (val > 0) {
           ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(bx, by - bh, 40, bh);
+          ctx.fillRect(bx, by - bh, 50, bh);
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 18px sans-serif';
-          ctx.fillText(String(val), bx + 12, by - bh - 7);
+          ctx.font = 'bold 21px sans-serif';
+          ctx.fillText(String(val), bx + 15, by - bh - 8);
         }
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '16px sans-serif';
-        ctx.fillText(idx === 10 ? '10+' : String(idx), bx + 10, by + 22);
+        ctx.font = '19px sans-serif';
+        ctx.fillText(idx === 10 ? '10+' : String(idx), bx + 12, by + 26);
       });
 
       // 繪製主牌組所有卡片與張數角標
@@ -1711,22 +1710,22 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
           ctx.fillStyle = '#1e293b';
           ctx.fillRect(x, y, CARD_W, CARD_H);
           ctx.fillStyle = '#94a3b8';
-          ctx.font = '18px sans-serif';
-          ctx.fillText(card.uid, x + 20, y + 40);
+          ctx.font = '22px sans-serif';
+          ctx.fillText(card.uid, x + 24, y + 48);
         }
 
         // 右下角張數角標
         ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
         ctx.beginPath();
-        ctx.roundRect(x + CARD_W - 64, y + CARD_H - 56, 56, 48, 10);
+        ctx.roundRect(x + CARD_W - 88, y + CARD_H - 76, 78, 66, 12);
         ctx.fill();
         ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.5;
         ctx.stroke();
 
         ctx.fillStyle = '#38bdf8';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.fillText(`×${qty}`, x + CARD_W - 54, y + CARD_H - 23);
+        ctx.font = 'bold 36px sans-serif';
+        ctx.fillText(`×${qty}`, x + CARD_W - 74, y + CARD_H - 31);
       }
 
       const dataUrl = canvas.toDataURL('image/png');
