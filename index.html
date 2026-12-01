@@ -29,7 +29,7 @@
       line-height: 1.45;
       overflow-x: hidden;
     }
-    button, select, input { touch-action: manipulation; }
+    button, select, input, textarea { touch-action: manipulation; }
 
     header {
       background: var(--panel);
@@ -101,7 +101,7 @@
     .filter-group.wide { grid-column: span 2; }
 
     label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
-    input[type="text"], select, input[type="number"] {
+    input[type="text"], select, input[type="number"], textarea {
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
@@ -109,11 +109,12 @@
       border-radius: 6px;
       font-size: 16px;
       width: 100%;
+      font-family: inherit;
     }
     @media (min-width: 1081px) {
-      input[type="text"], select, input[type="number"] { font-size: 0.85rem; padding: 6px 9px; }
+      input[type="text"], select, input[type="number"], textarea { font-size: 0.85rem; padding: 6px 9px; }
     }
-    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
     .range-inputs { display: flex; align-items: center; gap: 5px; }
     .range-inputs span { color: var(--muted); font-size: 0.8rem; }
 
@@ -812,6 +813,22 @@
     <h3 style="color:var(--accent);margin-bottom:6px;">卡表圖片已生成</h3>
     <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">手機 / 平板請直接「長按下方圖片」選擇儲存至相簿</p>
     <img id="exportedPreviewImg" src="" alt="匯出的牌組圖片" style="width:100%;border-radius:8px;border:1px solid var(--border);" />
+  </div>
+</div>
+
+<!-- 文字卡表匯入彈窗（支援手機多行貼上） -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal-content" style="max-width:520px;">
+    <button class="modal-close" id="closeImportModal">&times;</button>
+    <h3 style="color:var(--accent);margin-bottom:6px;">匯入文字卡表</h3>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
+      請貼上卡表代碼（支援多行貼上，例如 <code>1xOP17-020</code> 或 <code>4x OP18-004</code>）：
+    </p>
+    <textarea id="importTextarea" rows="10" placeholder="1xOP17-020&#10;4xST32-001&#10;2xEB05-018"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button class="btn btn-secondary" id="clearImportTextBtn">清空內容</button>
+      <button class="btn btn-success" id="confirmImportBtn">確認匯入牌組</button>
+    </div>
   </div>
 </div>
 
@@ -1538,17 +1555,48 @@
     }
   });
 
+  // 打開多行文字卡表匯入彈窗
+  const importModal = document.getElementById('importModal');
+  const importTextarea = document.getElementById('importTextarea');
+
   document.getElementById('importTextBtn').addEventListener('click', () => {
-    const raw = prompt('請貼上卡表文字（例如每行：4x OP18-004）：');
-    if (!raw) return;
+    importTextarea.value = '';
+    importModal.classList.add('active');
+    setTimeout(() => importTextarea.focus(), 100);
+  });
+
+  document.getElementById('closeImportModal').addEventListener('click', () => {
+    importModal.classList.remove('active');
+  });
+  importModal.addEventListener('click', (e) => {
+    if (e.target.id === 'importModal') importModal.classList.remove('active');
+  });
+  document.getElementById('clearImportTextBtn').addEventListener('click', () => {
+    importTextarea.value = '';
+    importTextarea.focus();
+  });
+
+  document.getElementById('confirmImportBtn').addEventListener('click', () => {
+    const raw = importTextarea.value.trim();
+    if (!raw) {
+      showToast('請先貼上文字卡表內容！', true);
+      return;
+    }
+
+    // 全域抓取所有「張數 + x/× + 卡號」格式，即使手機去除了換行符號也能完整解析
+    const matches = [...raw.matchAll(/(\d+)\s*[xX×]\s*([A-Za-z]{1,4}\d{2}-\d{3}(?:_[pP]\d+)?)/g)];
+    if (matches.length === 0) {
+      showToast('找不到有效的卡號格式（例如 4xOP17-021）！', true);
+      return;
+    }
+
     deckLeader = null;
     deckEntries.clear();
 
-    const lines = raw.split(/\r?\n/);
     let importedCount = 0;
-    for (const line of lines) {
-      const m = line.trim().match(/^(\d+)\s*[xX×]?\s*([A-Za-z0-9_-]+)/);
-      if (!m) continue;
+    let leaderImported = false;
+
+    for (const m of matches) {
       const qty = Number(m[1]);
       const uid = m[2].toUpperCase();
       const found =
@@ -1558,6 +1606,7 @@
       if (found) {
         if (found.type === 'LEADER') {
           deckLeader = found;
+          leaderImported = true;
         } else {
           for (let i = 0; i < Math.min(4, qty); i++) {
             addCardToDeck(found, true);
@@ -1566,10 +1615,12 @@
         }
       }
     }
+
     syncCurrentToStore();
     updateDeckUI();
     renderCards();
-    showToast(`已成功匯入 ${importedCount} 張主牌組卡片！`);
+    importModal.classList.remove('active');
+    showToast(`已匯入${leaderImported ? '領航卡 + ' : ' '}${importedCount} 張主牌組卡片！`);
   });
 
   document.getElementById('exportImageBtn').addEventListener('click', async () => {
@@ -1586,7 +1637,6 @@
         return ca !== cb ? ca - cb : a.card.uid.localeCompare(b.card.uid);
       });
 
-      // 一排 5 張 + 領袖卡與主牌組卡片統一為 360x502 高清晰尺寸
       const COLS = 5;
       const CARD_W = 360;
       const CARD_H = 502;
@@ -1605,7 +1655,6 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
-      // 附帶 6 秒逾時保護的圖片載入器，直接複用 q=85 快取
       const loadImgSafe = (card) =>
         new Promise((resolve) => {
           const url = getCardImageSrc(card);
@@ -1644,15 +1693,12 @@
         Promise.all(sorted.map(({ card }) => loadImgSafe(card))),
       ]);
 
-      // 繪製背景底色
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, canvasW, canvasH);
 
-      // 繪製頂部資訊區塊
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(PADDING, PADDING, canvasW - PADDING * 2, HEADER_H - PADDING * 1.4);
 
-      // 領袖卡放大至 360x502（與主牌組卡片完全同尺寸，效果文字清晰可辨）
       if (leaderImg) {
         ctx.drawImage(leaderImg, PADDING + 24, PADDING + 20, CARD_W, CARD_H);
       }
@@ -1679,7 +1725,6 @@
         PADDING + 198
       );
 
-      // 繪製費用曲線長條圖（與領袖卡底部切齊）
       const curve = new Array(11).fill(0);
       sorted.forEach(({ card, qty }) => {
         curve[Math.min(10, Math.max(0, card._costNum ?? 0))] += qty;
@@ -1703,7 +1748,6 @@
         ctx.fillText(idx === 10 ? '10+' : String(idx), bx + 24, by + 34);
       });
 
-      // 繪製主牌組所有卡片與張數角標
       for (let i = 0; i < sorted.length; i++) {
         const { card, qty } = sorted[i];
         const col = i % COLS;
@@ -1722,7 +1766,6 @@
           ctx.fillText(card.uid, x + 24, y + 48);
         }
 
-        // 右下角張數角標
         ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
         ctx.beginPath();
         ctx.roundRect(x + CARD_W - 88, y + CARD_H - 76, 78, 66, 12);
