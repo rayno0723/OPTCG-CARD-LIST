@@ -442,7 +442,8 @@
 <header>
   <h1>OPTCG 航海王卡牌資料庫 & 組牌器</h1>
   <div class="file-loader">
-    <span id="loadStatus">正在嘗試載入 all_cards.json...</span>
+    <span id="loadStatus">正在同步最新版本卡表...</span>
+    <button class="btn btn-secondary btn-sm" id="reloadLatestBtn" title="強制重新抓取 GitHub 最新卡表">重新同步卡表</button>
     <label class="btn" for="jsonFileInput">載入 JSON 資料</label>
     <input type="file" id="jsonFileInput" accept=".json" style="display:none" />
   </div>
@@ -677,7 +678,6 @@
   let currentPage = 1;
   const PAGE_SIZE = 48;
 
-  // 多套牌組狀態
   let deckStore = {
     activeId: 'deck_default',
     decks: {
@@ -685,18 +685,16 @@
         id: 'deck_default',
         name: '我的自訂牌組',
         leaderUid: null,
-        items: [], // [{ uid, qty }]
+        items: [],
         updatedAt: Date.now(),
       },
     },
   };
 
-  // 當前編輯中的牌組記憶體參照
   let deckLeader = null;
   let deckEntries = new Map();
   let currentModalCard = null;
 
-  // 抽牌模擬器狀態
   let simDeckPool = [];
   let simHand = [];
   let mulliganTimes = 1;
@@ -705,6 +703,16 @@
     if (!val || val === '-') return null;
     const n = Number(val);
     return Number.isNaN(n) ? null : n;
+  };
+
+  // 清除官網文字中殘留的 HTML 標籤（如 <br class="spInline">）
+  const stripHtmlTags = (str) => {
+    if (!str) return '';
+    return String(str)
+      .replace(/<br\s*[^>]*\/?>/gi, ' ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
   };
 
   function showToast(msg, isWarn = false) {
@@ -719,6 +727,8 @@
   function normalizeCards(rawCards) {
     cardByUid.clear();
     return rawCards.map((c) => {
+      const cleanSeriesTitle = stripHtmlTags(c.series_title);
+      const cleanGetInfo = stripHtmlTags(c.get_info);
       const effectText = c.effect || '';
       const kwMatches = [...effectText.matchAll(/【([^】]+)】/g)].map((m) => m[1]);
       const features = (c.feature || '')
@@ -728,6 +738,8 @@
 
       const norm = {
         ...c,
+        series_title: cleanSeriesTitle,
+        get_info: cleanGetInfo,
         _keywords: [...new Set(kwMatches)],
         _features: features,
         _colors: (c.color || '').split('/').map((x) => x.trim()).filter(Boolean),
@@ -881,7 +893,6 @@
           return;
         }
       }
-      // 向下相容舊版單牌組資料遷移
       const legacyRaw = localStorage.getItem(STORAGE_KEY_LEGACY);
       if (legacyRaw) {
         const legacy = JSON.parse(legacyRaw);
@@ -1559,6 +1570,26 @@
     applyFilters();
   }
 
+  // 強制抓最新 all_cards.json（帶時間戳防瀏覽器快取）
+  async function loadLatestCardsFromGitHub(isManual = false) {
+    const statusEl = document.getElementById('loadStatus');
+    statusEl.textContent = '正在同步最新卡表...';
+    try {
+      const res = await fetch(`./all_cards.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      initData(data, 'GitHub 最新版');
+      if (isManual) showToast(`已同步最新卡表（共 ${data.length} 張）！`);
+    } catch {
+      statusEl.textContent = '尚未偵測到 all_cards.json，請確認 GitHub Actions 已執行或手動載入 JSON';
+      if (isManual) showToast('讀取失敗，請確認儲存庫中已有 all_cards.json', true);
+    }
+  }
+
+  document.getElementById('reloadLatestBtn').addEventListener('click', () => {
+    loadLatestCardsFromGitHub(true);
+  });
+
   document.getElementById('jsonFileInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1573,13 +1604,8 @@
     reader.readAsText(file, 'utf-8');
   });
 
-  fetch('./all_cards.json')
-    .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
-    .then((data) => initData(data, 'all_cards.json'))
-    .catch(() => {
-      document.getElementById('loadStatus').textContent =
-        '請點擊右側「載入 JSON 資料」選擇卡片檔（或透過本地伺服器開啟）';
-    });
+  // 啟動時自動抓最新版
+  loadLatestCardsFromGitHub(false);
 </script>
 </body>
 </html>
