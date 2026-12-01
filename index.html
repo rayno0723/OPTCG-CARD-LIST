@@ -7,6 +7,9 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>OPTCG 航海王卡牌資料庫 & 組牌器</title>
+  <!-- 輕量純前端 QR Code 生成與辨識函式庫 -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -511,6 +514,33 @@
     }
     .kw-highlight { color: #fbbf24; font-weight: 700; }
 
+    /* 匯入彈窗專用樣式 */
+    .qr-drop-zone {
+      border: 1.5px dashed var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: background 0.15s;
+    }
+    .qr-drop-zone:hover { background: rgba(56, 189, 248, 0.16); }
+    .format-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .format-tag {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
     /* 起手抽牌模擬器 */
     .mulligan-hand {
       display: grid;
@@ -736,9 +766,9 @@
     <div class="deck-export-actions">
       <button class="btn btn-warn" id="openMulliganBtn">起手抽牌模擬</button>
       <button class="btn btn-secondary" id="copyTextBtn">複製文字卡表</button>
+      <button class="btn" id="copyShareUrlBtn">複製分享連結</button>
       <button class="btn btn-success" id="exportImageBtn">匯出牌組圖</button>
-      <button class="btn btn-secondary" id="importTextBtn">匯入文字卡表</button>
-      <button class="btn btn-secondary" id="backupAllBtn">匯出全部存檔</button>
+      <button class="btn btn-secondary" id="importTextBtn">匯入卡表 / QR</button>
       <button class="btn btn-danger" id="clearDeckBtn">清空目前牌組</button>
     </div>
   </aside>
@@ -810,24 +840,41 @@
 <div class="modal-backdrop" id="imgPreviewModal">
   <div class="modal-content" style="max-width:520px;text-align:center;">
     <button class="modal-close" id="closeImgPreview">&times;</button>
-    <h3 style="color:var(--accent);margin-bottom:6px;">卡表圖片已生成</h3>
+    <h3 style="color:var(--accent);margin-bottom:6px;">卡表圖片已生成（含 QR 還原碼）</h3>
     <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">手機 / 平板請直接「長按下方圖片」選擇儲存至相簿</p>
     <img id="exportedPreviewImg" src="" alt="匯出的牌組圖片" style="width:100%;border-radius:8px;border:1px solid var(--border);" />
   </div>
 </div>
 
-<!-- 文字卡表匯入彈窗（支援手機多行貼上） -->
+<!-- 複合式牌組匯入彈窗（支援多格式文字 / 分享連結 / 牌組圖 QR Code） -->
 <div class="modal-backdrop" id="importModal">
-  <div class="modal-content" style="max-width:520px;">
+  <div class="modal-content" style="max-width:540px;">
     <button class="modal-close" id="closeImportModal">&times;</button>
-    <h3 style="color:var(--accent);margin-bottom:6px;">匯入文字卡表</h3>
-    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
-      請貼上卡表代碼（支援多行貼上，例如 <code>1xOP17-020</code> 或 <code>4x OP18-004</code>）：
-    </p>
-    <textarea id="importTextarea" rows="10" placeholder="1xOP17-020&#10;4xST32-001&#10;2xEB05-018"></textarea>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
-      <button class="btn btn-secondary" id="clearImportTextBtn">清空內容</button>
-      <button class="btn btn-success" id="confirmImportBtn">確認匯入牌組</button>
+    <h3 style="color:var(--accent);margin-bottom:6px;">匯入牌組（文字 / 外部代碼 / QR 圖片）</h3>
+
+    <!-- QR Code 圖片匯入區 -->
+    <div class="qr-drop-zone" id="qrDropZone">
+      <div style="font-weight:700;font-size:0.86rem;color:var(--accent);">📷 選擇或拖曳「含 QR Code 的牌組圖」一鍵還原</div>
+      <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">支援本組牌器匯出的卡表圖片或 QR Code 截圖</div>
+      <input type="file" id="qrImageInput" accept="image/*" style="display:none;" />
+    </div>
+
+    <div class="format-tags">
+      <span class="format-tag">標準文字 (4xOP17-021)</span>
+      <span class="format-tag">OPTCGSim 陣列/清單</span>
+      <span class="format-tag">Limitless / Eggman 格式</span>
+      <span class="format-tag">Bandai 官方 JSON</span>
+      <span class="format-tag">分享網址 (?deck=...)</span>
+    </div>
+
+    <textarea id="importTextarea" rows="8" placeholder="直接貼上任何格式的卡表文字、JSON 陣列或分享連結...&#10;例如：&#10;1xOP17-020&#10;4xST32-001&#10;2xEB05-018"></textarea>
+
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;">
+      <button class="btn btn-secondary btn-sm" id="backupAllBtn">匯出全部存檔備份</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary" id="clearImportTextBtn">清空</button>
+        <button class="btn btn-success" id="confirmImportBtn">確認匯入牌組</button>
+      </div>
     </div>
   </div>
 </div>
@@ -893,7 +940,7 @@
     t.style.background = isWarn ? '#dc2626' : '#0284c7';
     t.classList.add('show');
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2400);
   }
 
   function normalizeCards(rawCards) {
@@ -1004,6 +1051,158 @@
 
     currentPage = 1;
     renderCards();
+  }
+
+  /* ==================== 緊湊牌組分享編碼與解析器（網址與 QR Code 共用） ==================== */
+
+  function encodeDeckCompact() {
+    const name = (document.getElementById('deckNameInput').value.trim() || 'OPTCG牌組').slice(0, 24);
+    const parts = [];
+    if (deckLeader) parts.push(`1x${deckLeader.uid}`);
+    const sorted = [...deckEntries.values()].sort((a, b) => a.card.uid.localeCompare(b.card.uid));
+    sorted.forEach(({ card, qty }) => parts.push(`${qty}x${card.uid}`));
+    const payload = `${encodeURIComponent(name)}|${parts.join(',')}`;
+    // Base64 URL-Safe 編碼
+    return btoa(payload).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeDeckCompact(codeStr) {
+    try {
+      let b64 = codeStr.trim().replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const decoded = atob(b64);
+      const sepIdx = decoded.indexOf('|');
+      if (sepIdx === -1) return null;
+      const deckName = decodeURIComponent(decoded.slice(0, sepIdx));
+      const cardListStr = decoded.slice(sepIdx + 1);
+      return { deckName, cardListStr };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * 通用多格式卡表解析器：
+   * 1. 本站分享連結 (?deck=...) 或純分享編碼
+   * 2. 官方 App / OPTCGSim JSON 陣列 (["OP17-020", "ST32-001", ...])
+   * 3. 標準 / Limitless / Eggman / OPTCGSim 文字格式 (4xOP17-021, 4 OP17-021, OP17-021 x4)
+   */
+  function parseAndApplyUniversalDeck(rawInput, createNewSlot = false) {
+    const text = rawInput.trim();
+    if (!text) return { ok: false, msg: '輸入內容為空！' };
+
+    let parsedName = null;
+    let parsedPairs = []; // Array of [uid, qty]
+
+    // 情境 A：包含 ?deck= 分享連結，或直接是緊湊分享碼
+    const urlMatch = text.match(/[?&]deck=([A-Za-z0-9\-_]+)/);
+    const candidateCode = urlMatch ? urlMatch[1] : (/^[A-Za-z0-9\-_]{16,}$/.test(text) ? text : null);
+    if (candidateCode) {
+      const decoded = decodeDeckCompact(candidateCode);
+      if (decoded) {
+        parsedName = decoded.deckName;
+        for (const m of decoded.cardListStr.matchAll(/(\d+)x([A-Za-z0-9_-]+)/gi)) {
+          parsedPairs.push([m[2].toUpperCase(), Number(m[1])]);
+        }
+      }
+    }
+
+    // 情境 B：JSON 陣列格式 (OPTCGSim / Bandai App 匯出格式)
+    if (parsedPairs.length === 0 && (text.startsWith('[') || text.startsWith('{'))) {
+      try {
+        const obj = JSON.parse(text);
+        const arr = Array.isArray(obj) ? obj : (obj.cards || obj.deck || []);
+        if (Array.isArray(arr) && arr.length > 0) {
+          const countMap = new Map();
+          for (const item of arr) {
+            const rawId = typeof item === 'string' ? item : (item.uid || item.id || item.card_no || '');
+            const cleanId = String(rawId).trim().toUpperCase();
+            if (cleanId) countMap.set(cleanId, (countMap.get(cleanId) || 0) + (item.qty || item.count || 1));
+          }
+          parsedPairs = [...countMap.entries()];
+        }
+      } catch {}
+    }
+
+    // 情境 C：所有文字卡表格式（前置張數 4xOP17-021 / 4 OP17-021 或後置張數 OP17-021 x4）
+    if (parsedPairs.length === 0) {
+      const countMap = new Map();
+      // 1) 前置張數：1xOP17-020, 4x ST32-001, 4 ST32-001
+      const prefixMatches = [...text.matchAll(/(?:^|[\s,;\[("'])(\d+)\s*[xX×]?\s*([A-Za-z]{1,4}\d{2}-\d{3}(?:_[pP]\d+)?)/g)];
+      if (prefixMatches.length > 0) {
+        for (const m of prefixMatches) {
+          const qty = Number(m[1]);
+          const uid = m[2].toUpperCase();
+          countMap.set(uid, (countMap.get(uid) || 0) + qty);
+        }
+      } else {
+        // 2) 後置張數或純卡號清單：OP17-021 x4 或每行一張卡號
+        const suffixMatches = [...text.matchAll(/([A-Za-z]{1,4}\d{2}-\d{3}(?:_[pP]\d+)?)(?:\s*[xX×]\s*(\d+))?/g)];
+        for (const m of suffixMatches) {
+          const uid = m[1].toUpperCase();
+          const qty = m[2] ? Number(m[2]) : 1;
+          countMap.set(uid, (countMap.get(uid) || 0) + qty);
+        }
+      }
+      parsedPairs = [...countMap.entries()];
+    }
+
+    if (parsedPairs.length === 0) {
+      return { ok: false, msg: '無法識別任何有效的卡號格式（例如 4xOP17-021）！' };
+    }
+
+    // 若從外部連結開啟，自動新建一個獨立存檔槽位，避免覆蓋使用者原本正在組的牌
+    if (createNewSlot) {
+      const newId = 'deck_' + Date.now();
+      deckStore.decks[newId] = {
+        id: newId,
+        name: parsedName || '匯入的分享牌組',
+        leaderUid: null,
+        items: [],
+        updatedAt: Date.now(),
+      };
+      deckStore.activeId = newId;
+      document.getElementById('deckNameInput').value = deckStore.decks[newId].name;
+    } else if (parsedName) {
+      document.getElementById('deckNameInput').value = parsedName;
+    }
+
+    deckLeader = null;
+    deckEntries.clear();
+
+    let importedCount = 0;
+    let leaderImported = false;
+    const missingIds = [];
+
+    for (const [uid, qty] of parsedPairs) {
+      const found =
+        cardByUid.get(uid) ||
+        [...cardByUid.values()].find((c) => c.uid.toUpperCase() === uid || c.card_no.toUpperCase() === uid);
+
+      if (found) {
+        if (found.type === 'LEADER') {
+          deckLeader = found;
+          leaderImported = true;
+        } else {
+          for (let i = 0; i < Math.min(4, qty); i++) {
+            addCardToDeck(found, true);
+            importedCount++;
+          }
+        }
+      } else {
+        missingIds.push(uid);
+      }
+    }
+
+    syncCurrentToStore();
+    updateDeckUI();
+    renderCards();
+
+    const warnNote = missingIds.length > 0 ? `（未收錄卡號：${missingIds.join(', ')}）` : '';
+    return {
+      ok: true,
+      msg: `已匯入${leaderImported ? '領航卡 + ' : ' '}${importedCount} 張主牌組卡片！${warnNote}`,
+    };
   }
 
   /* ==================== 手機/平板抽屜與篩選展開控制 ==================== */
@@ -1369,7 +1568,6 @@
       el.textContent = `${currentPage} / ${totalPages}`;
     });
 
-    // 同步控制上下頁按鈕禁用狀態
     document.querySelectorAll('.prevPageBtn').forEach((btn) => {
       btn.disabled = currentPage <= 1;
       btn.style.opacity = currentPage <= 1 ? '0.45' : '1';
@@ -1498,7 +1696,7 @@
     if (e.target.id === 'mulliganModal') e.target.classList.remove('active');
   });
 
-  /* ==================== 詳情彈窗與匯出工具 ==================== */
+  /* ==================== 詳情彈窗、分享連結與匯出工具 ==================== */
 
   window.addCardByUid = (uid) => addCardToDeck(cardByUid.get(uid));
   window.removeCardFromDeck = removeCardFromDeck;
@@ -1555,9 +1753,30 @@
     }
   });
 
-  // 打開多行文字卡表匯入彈窗
+  // 複製一鍵牌組分享連結 (?deck=...)
+  document.getElementById('copyShareUrlBtn').addEventListener('click', async () => {
+    if (!deckLeader && deckEntries.size === 0) {
+      showToast('請先加入卡片再產生分享連結！', true);
+      return;
+    }
+    const code = encodeDeckCompact();
+    const url = new URL(window.location.href.split('?')[0]);
+    url.searchParams.set('deck', code);
+    const shareLink = url.toString();
+
+    try {
+      await navigator.clipboard.writeText(shareLink);
+      showToast('已複製牌組分享連結！傳給好友點開即可載入');
+    } catch {
+      prompt('請手動複製以下牌組分享連結：', shareLink);
+    }
+  });
+
+  // 複合式匯入彈窗（文字 + QR Code 圖片）
   const importModal = document.getElementById('importModal');
   const importTextarea = document.getElementById('importTextarea');
+  const qrDropZone = document.getElementById('qrDropZone');
+  const qrImageInput = document.getElementById('qrImageInput');
 
   document.getElementById('importTextBtn').addEventListener('click', () => {
     importTextarea.value = '';
@@ -1577,52 +1796,88 @@
   });
 
   document.getElementById('confirmImportBtn').addEventListener('click', () => {
-    const raw = importTextarea.value.trim();
-    if (!raw) {
-      showToast('請先貼上文字卡表內容！', true);
+    const res = parseAndApplyUniversalDeck(importTextarea.value, false);
+    if (!res.ok) {
+      showToast(res.msg, true);
       return;
     }
-
-    // 全域抓取所有「張數 + x/× + 卡號」格式，即使手機去除了換行符號也能完整解析
-    const matches = [...raw.matchAll(/(\d+)\s*[xX×]\s*([A-Za-z]{1,4}\d{2}-\d{3}(?:_[pP]\d+)?)/g)];
-    if (matches.length === 0) {
-      showToast('找不到有效的卡號格式（例如 4xOP17-021）！', true);
-      return;
-    }
-
-    deckLeader = null;
-    deckEntries.clear();
-
-    let importedCount = 0;
-    let leaderImported = false;
-
-    for (const m of matches) {
-      const qty = Number(m[1]);
-      const uid = m[2].toUpperCase();
-      const found =
-        cardByUid.get(uid) ||
-        [...cardByUid.values()].find((c) => c.uid.toUpperCase() === uid);
-
-      if (found) {
-        if (found.type === 'LEADER') {
-          deckLeader = found;
-          leaderImported = true;
-        } else {
-          for (let i = 0; i < Math.min(4, qty); i++) {
-            addCardToDeck(found, true);
-            importedCount++;
-          }
-        }
-      }
-    }
-
-    syncCurrentToStore();
-    updateDeckUI();
-    renderCards();
     importModal.classList.remove('active');
-    showToast(`已匯入${leaderImported ? '領航卡 + ' : ' '}${importedCount} 張主牌組卡片！`);
+    showToast(res.msg);
   });
 
+  // 處理 QR Code 圖片上傳與多區域掃描（同時掃描全圖與右上角高解析裁切區）
+  async function handleQrImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    if (typeof jsQR === 'undefined') {
+      showToast('QR 辨識模組尚未載入完成，請稍候再試！', true);
+      return;
+    }
+    showToast('正在掃描圖片中的牌組 QR Code...');
+
+    const imgUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(imgUrl);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      const scanRegion = (sx, sy, sw, sh) => {
+        canvas.width = sw;
+        canvas.height = sh;
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        const imageData = ctx.getImageData(0, 0, sw, sh);
+        return jsQR(imageData.data, sw, sh, { inversionAttempts: 'attemptBoth' });
+      };
+
+      // 1. 先掃描整張圖片（適用單純 QR Code 截圖或小圖）
+      let qrResult = scanRegion(0, 0, img.width, img.height);
+
+      // 2. 若大圖（如本組牌器匯出的高解析卡表圖）整張掃不到，精準裁切右上角區域重掃
+      if (!qrResult && img.width >= 600) {
+        const cropW = Math.min(img.width, 750);
+        const cropH = Math.min(img.height, 750);
+        qrResult = scanRegion(img.width - cropW, 0, cropW, cropH);
+      }
+
+      if (!qrResult || !qrResult.data) {
+        showToast('圖片中未偵測到有效的牌組 QR Code！', true);
+        return;
+      }
+
+      const res = parseAndApplyUniversalDeck(qrResult.data, false);
+      if (!res.ok) {
+        showToast(res.msg, true);
+        return;
+      }
+      importModal.classList.remove('active');
+      showToast('QR Code 掃描成功！' + res.msg);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(imgUrl);
+      showToast('無法讀取該圖片檔案！', true);
+    };
+    img.src = imgUrl;
+  }
+
+  qrDropZone.addEventListener('click', () => qrImageInput.click());
+  qrImageInput.addEventListener('change', (e) => {
+    if (e.target.files[0]) handleQrImageFile(e.target.files[0]);
+    e.target.value = '';
+  });
+  qrDropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    qrDropZone.style.background = 'rgba(56, 189, 248, 0.25)';
+  });
+  qrDropZone.addEventListener('dragleave', () => {
+    qrDropZone.style.background = '';
+  });
+  qrDropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    qrDropZone.style.background = '';
+    if (e.dataTransfer.files[0]) handleQrImageFile(e.dataTransfer.files[0]);
+  });
+
+  // 匯出牌組圖（右上角自動內嵌 QR 還原碼）
   document.getElementById('exportImageBtn').addEventListener('click', async () => {
     if (!deckLeader && deckEntries.size === 0) {
       showToast('請先加入卡片再匯出圖片！', true);
@@ -1725,6 +1980,50 @@
         PADDING + 198
       );
 
+      // 繪製右上角 QR Code 還原碼
+      if (typeof qrcode !== 'undefined') {
+        try {
+          const shareUrl = new URL(window.location.href.split('?')[0]);
+          shareUrl.searchParams.set('deck', encodeDeckCompact());
+          const qr = qrcode(0, 'M');
+          qr.addData(shareUrl.toString());
+          qr.make();
+
+          const moduleCount = qr.getModuleCount();
+          const qrBoxSize = 200;
+          const qrQuiet = 12;
+          const qrX = canvasW - PADDING - qrBoxSize - 24;
+          const qrY = PADDING + 20;
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(qrX, qrY, qrBoxSize, qrBoxSize + 28, 10);
+          ctx.fill();
+
+          const cellSize = (qrBoxSize - qrQuiet * 2) / moduleCount;
+          ctx.fillStyle = '#0f172a';
+          for (let r = 0; r < moduleCount; r++) {
+            for (let c = 0; c < moduleCount; c++) {
+              if (qr.isDark(r, c)) {
+                ctx.fillRect(
+                  qrX + qrQuiet + c * cellSize,
+                  qrY + qrQuiet + r * cellSize,
+                  Math.ceil(cellSize),
+                  Math.ceil(cellSize)
+                );
+              }
+            }
+          }
+          ctx.font = 'bold 17px "Microsoft JhengHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('掃碼 / 匯入圖片還原', qrX + qrBoxSize / 2, qrY + qrBoxSize + 19);
+          ctx.textAlign = 'left';
+        } catch (qrErr) {
+          console.warn('QR Code 繪製略過：', qrErr);
+        }
+      }
+
+      // 繪製費用曲線長條圖
       const curve = new Array(11).fill(0);
       sorted.forEach(({ card, qty }) => {
         curve[Math.min(10, Math.max(0, card._costNum ?? 0))] += qty;
@@ -1748,6 +2047,7 @@
         ctx.fillText(idx === 10 ? '10+' : String(idx), bx + 24, by + 34);
       });
 
+      // 繪製主牌組卡片
       for (let i = 0; i < sorted.length; i++) {
         const { card, qty } = sorted[i];
         const col = i % COLS;
@@ -1825,7 +2125,6 @@
     applyFilters();
   });
 
-  // 綁定所有上下頁按鈕
   document.querySelectorAll('.prevPageBtn').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (currentPage > 1) {
@@ -1885,6 +2184,18 @@
     document.getElementById('loadStatus').textContent = `已載入 ${allCards.length} 張卡片 (${sourceLabel})`;
     loadActiveDeckIntoEditor();
     applyFilters();
+
+    // 若網址帶有 ?deck= 分享參數，自動新建槽位載入分享牌組並清除網址參數
+    const params = new URLSearchParams(window.location.search);
+    const sharedDeckCode = params.get('deck');
+    if (sharedDeckCode) {
+      const res = parseAndApplyUniversalDeck(sharedDeckCode, true);
+      if (res.ok) {
+        showToast('已自動載入分享連結牌組（已另存新槽位）！');
+      }
+      const cleanUrl = window.location.href.split('?')[0];
+      window.history.replaceState({}, '', cleanUrl);
+    }
   }
 
   async function loadLatestCardsFromGitHub(isManual = false) {
