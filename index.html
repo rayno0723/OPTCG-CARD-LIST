@@ -856,12 +856,11 @@
   };
 
   // 支援一般瀏覽模式 (q=85) 與匯出高畫質模式 (q=95)
-  function getCardImageSrc(card, highRes = false) {
+function getCardImageSrc(card) {
     if (!card) return '';
     if (card.local_image) return card.local_image;
     if (!card.image_url) return '';
-    const quality = highRes ? 95 : 85;
-    return `https://wsrv.nl/?url=${encodeURIComponent(card.image_url)}&output=webp&q=${quality}`;
+    return `https://wsrv.nl/?url=${encodeURIComponent(card.image_url)}&output=webp&q=85`;
   }
 
   function showToast(msg, isWarn = false) {
@@ -1571,145 +1570,184 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
       showToast('請先加入卡片再匯出圖片！', true);
       return;
     }
-    showToast('正在繪製 2K 超高清卡表圖片，請稍候...');
+    showToast('正在繪製卡表圖片...');
 
-    const sorted = [...deckEntries.values()].sort((a, b) => {
-      const ca = a.card._costNum ?? 99;
-      const cb = b.card._costNum ?? 99;
-      return ca !== cb ? ca - cb : a.card.uid.localeCompare(b.card.uid);
-    });
-
-    // 高解析度版面參數（單張卡片 360x502，總寬度 2340px，放大檢視清晰不模糊）
-    const COLS = 6;
-    const CARD_W = 360;
-    const CARD_H = 502;
-    const GAP = 24;
-    const PADDING = 48;
-    const HEADER_H = 520;
-
-    const rows = Math.max(1, Math.ceil(sorted.length / COLS));
-    const canvasW = PADDING * 2 + COLS * CARD_W + (COLS - 1) * GAP;
-    const canvasH = HEADER_H + rows * (CARD_H + GAP) + PADDING;
-
-    const canvas = document.getElementById('exportCanvas');
-    canvas.width = canvasW;
-    canvas.height = canvasH;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-
-    // 背景底色
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, canvasW, canvasH);
-
-    // 頂部資訊區塊
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(PADDING, PADDING, canvasW - PADDING * 2, HEADER_H - PADDING * 1.5);
-
-    const loadImg = (card) =>
-      new Promise((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = getCardImageSrc(card, true);
+    try {
+      const sorted = [...deckEntries.values()].sort((a, b) => {
+        const ca = a.card._costNum ?? 99;
+        const cb = b.card._costNum ?? 99;
+        return ca !== cb ? ca - cb : a.card.uid.localeCompare(b.card.uid);
       });
 
-    // 繪製領航卡大圖
-    if (deckLeader) {
-      const lImg = await loadImg(deckLeader);
-      if (lImg) ctx.drawImage(lImg, PADDING + 28, PADDING + 28, 280, 391);
-    }
+      // 適中清晰版面參數（單張 240x335，總寬度 1600px，兼顧清晰度與手機匯出速度）
+      const COLS = 6;
+      const CARD_W = 240;
+      const CARD_H = 335;
+      const GAP = 16;
+      const PADDING = 32;
+      const HEADER_H = 360;
 
-    const textX = PADDING + 350;
-    const deckName = document.getElementById('deckNameInput').value.trim() || 'OPTCG 牌組';
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 54px "Microsoft JhengHei", sans-serif';
-    ctx.fillText(deckName, textX, PADDING + 92);
+      const rows = Math.max(1, Math.ceil(sorted.length / COLS));
+      const canvasW = PADDING * 2 + COLS * CARD_W + (COLS - 1) * GAP;
+      const canvasH = HEADER_H + rows * (CARD_H + GAP) + PADDING;
 
-    ctx.fillStyle = '#f1f5f9';
-    ctx.font = '32px "Microsoft JhengHei", sans-serif';
-    ctx.fillText(
-      `領航卡：${deckLeader ? `${deckLeader.name} (${deckLeader.uid})` : '未指定'}  |  主牌組：${getMainDeckTotal()} / 50 張`,
-      textX,
-      PADDING + 158
-    );
+      const canvas = document.getElementById('exportCanvas');
+      canvas.width = canvasW;
+      canvas.height = canvasH;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '28px "Microsoft JhengHei", sans-serif';
-    ctx.fillText(
-      `${document.getElementById('typeBreakdown').textContent}   |   ${document.getElementById('counterBreakdown').innerText.replace(/\n/g, '  ')}`,
-      textX,
-      PADDING + 210
-    );
+      // 附帶 6 秒逾時保護的圖片載入器，避免單張卡頓導致整個匯出卡死
+      const loadImgSafe = (card) =>
+        new Promise((resolve) => {
+          const url = getCardImageSrc(card);
+          if (!url) return resolve(null);
 
-    // 繪製高解析度費用曲線長條圖
-    const curve = new Array(11).fill(0);
-    sorted.forEach(({ card, qty }) => {
-      curve[Math.min(10, Math.max(0, card._costNum ?? 0))] += qty;
-    });
-    const maxC = Math.max(1, ...curve);
-    curve.forEach((val, idx) => {
-      const bx = textX + idx * 84;
-      const by = PADDING + 385;
-      const bh = Math.round((val / maxC) * 115);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(bx, by - 115, 58, 115);
-      if (val > 0) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(bx, by - bh, 58, bh);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.fillText(String(val), bx + 18, by - bh - 10);
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          let settled = false;
+
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              resolve(null);
+            }
+          }, 6000);
+
+          img.onload = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(img);
+            }
+          };
+          img.onerror = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(null);
+            }
+          };
+          img.src = url;
+        });
+
+      // 並行載入領航卡與所有主牌組卡片，大幅縮短等待時間
+      const [leaderImg, cardImgs] = await Promise.all([
+        deckLeader ? loadImgSafe(deckLeader) : Promise.resolve(null),
+        Promise.all(sorted.map(({ card }) => loadImgSafe(card))),
+      ]);
+
+      // 繪製背景底色
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // 繪製頂部資訊區塊
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(PADDING, PADDING, canvasW - PADDING * 2, HEADER_H - PADDING * 1.5);
+
+      if (leaderImg) {
+        ctx.drawImage(leaderImg, PADDING + 20, PADDING + 20, 195, 272);
       }
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '24px sans-serif';
-      ctx.fillText(idx === 10 ? '10+' : String(idx), bx + 14, by + 32);
-    });
 
-    // 繪製主牌組所有卡片與張數角標
-    for (let i = 0; i < sorted.length; i++) {
-      const { card, qty } = sorted[i];
-      const col = i % COLS;
-      const row = Math.floor(i / COLS);
-      const x = PADDING + col * (CARD_W + GAP);
-      const y = HEADER_H + row * (CARD_H + GAP);
-
-      const img = await loadImg(card);
-      if (img) ctx.drawImage(img, x, y, CARD_W, CARD_H);
-      else {
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(x, y, CARD_W, CARD_H);
-      }
-
-      // 右下角張數角標放大
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-      ctx.beginPath();
-      ctx.roundRect(x + CARD_W - 92, y + CARD_H - 80, 82, 70, 14);
-      ctx.fill();
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
+      const textX = PADDING + 245;
+      const deckName = document.getElementById('deckNameInput').value.trim() || 'OPTCG 牌組';
       ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 38px sans-serif';
-      ctx.fillText(`×${qty}`, x + CARD_W - 78, y + CARD_H - 32);
-    }
+      ctx.font = 'bold 38px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(deckName, textX, PADDING + 65);
 
-    const dataUrl = canvas.toDataURL('image/png');
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = '22px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(
+        `領航卡：${deckLeader ? `${deckLeader.name} (${deckLeader.uid})` : '未指定'}  |  主牌組：${getMainDeckTotal()} / 50 張`,
+        textX,
+        PADDING + 110
+      );
 
-    if (window.innerWidth <= 1080) {
-      document.getElementById('exportedPreviewImg').src = dataUrl;
-      document.getElementById('imgPreviewModal').classList.add('active');
-    } else {
-      const link = document.createElement('a');
-      link.download = `${deckName}_HD.png`;
-      link.href = dataUrl;
-      link.click();
-      showToast('2K 高清卡表圖片已匯出下載！');
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '20px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(
+        `${document.getElementById('typeBreakdown').textContent}   |   ${document.getElementById('counterBreakdown').innerText.replace(/\n/g, '  ')}`,
+        textX,
+        PADDING + 148
+      );
+
+      // 繪製費用曲線長條圖
+      const curve = new Array(11).fill(0);
+      sorted.forEach(({ card, qty }) => {
+        curve[Math.min(10, Math.max(0, card._costNum ?? 0))] += qty;
+      });
+      const maxC = Math.max(1, ...curve);
+      curve.forEach((val, idx) => {
+        const bx = textX + idx * 58;
+        const by = PADDING + 268;
+        const bh = Math.round((val / maxC) * 80);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(bx, by - 80, 40, 80);
+        if (val > 0) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(bx, by - bh, 40, bh);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 18px sans-serif';
+          ctx.fillText(String(val), bx + 12, by - bh - 7);
+        }
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '16px sans-serif';
+        ctx.fillText(idx === 10 ? '10+' : String(idx), bx + 10, by + 22);
+      });
+
+      // 繪製主牌組所有卡片與張數角標
+      for (let i = 0; i < sorted.length; i++) {
+        const { card, qty } = sorted[i];
+        const col = i % COLS;
+        const row = Math.floor(i / COLS);
+        const x = PADDING + col * (CARD_W + GAP);
+        const y = HEADER_H + row * (CARD_H + GAP);
+
+        const img = cardImgs[i];
+        if (img) {
+          ctx.drawImage(img, x, y, CARD_W, CARD_H);
+        } else {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(x, y, CARD_W, CARD_H);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '18px sans-serif';
+          ctx.fillText(card.uid, x + 20, y + 40);
+        }
+
+        // 右下角張數角標
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(x + CARD_W - 64, y + CARD_H - 56, 56, 48, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(`×${qty}`, x + CARD_W - 54, y + CARD_H - 23);
+      }
+
+      const dataUrl = canvas.toDataURL('image/png');
+
+      if (window.innerWidth <= 1080) {
+        document.getElementById('exportedPreviewImg').src = dataUrl;
+        document.getElementById('imgPreviewModal').classList.add('active');
+        showToast('卡表圖片已生成！');
+      } else {
+        const link = document.createElement('a');
+        link.download = `${deckName}.png`;
+        link.href = dataUrl;
+        link.click();
+        showToast('卡表圖片已匯出下載！');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('匯出圖片時發生錯誤：' + err.message, true);
     }
   });
-
+  
   document.getElementById('closeImgPreview').addEventListener('click', () => {
     document.getElementById('imgPreviewModal').classList.remove('active');
   });
