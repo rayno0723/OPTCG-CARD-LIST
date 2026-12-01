@@ -58,7 +58,13 @@ async function fetchAllSeriesList() {
 
   $('select#series option').each((_, el) => {
     const id = $(el).attr('value')?.trim();
-    const title = $(el).text().trim();
+    // 過濾掉官網 <option> 內轉義出來的 <br class="spInline"> 等標籤
+    const title = $(el)
+      .text()
+      .replace(/<br\s*[^>]*\/?>/gi, ' ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (id && /^\d+$/.test(id)) {
       seriesList.push({ id, title });
     }
