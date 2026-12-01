@@ -1579,13 +1579,13 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
         return ca !== cb ? ca - cb : a.card.uid.localeCompare(b.card.uid);
       });
 
-      // 一排 5 張 + 單張 360x502（總寬度 1968px），卡片效果文字清晰且不卡頓
+      // 一排 5 張 + 領袖卡與主牌組卡片統一為 360x502 高清晰尺寸
       const COLS = 5;
       const CARD_W = 360;
       const CARD_H = 502;
       const GAP = 20;
       const PADDING = 44;
-      const HEADER_H = 420;
+      const HEADER_H = 590;
 
       const rows = Math.max(1, Math.ceil(sorted.length / COLS));
       const canvasW = PADDING * 2 + COLS * CARD_W + (COLS - 1) * GAP;
@@ -1643,56 +1643,57 @@ document.getElementById('exportImageBtn').addEventListener('click', async () => 
 
       // 繪製頂部資訊區塊
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(PADDING, PADDING, canvasW - PADDING * 2, HEADER_H - PADDING * 1.5);
+      ctx.fillRect(PADDING, PADDING, canvasW - PADDING * 2, HEADER_H - PADDING * 1.4);
 
+      // 領袖卡放大至 360x502（與主牌組卡片完全同尺寸，效果文字清晰可辨）
       if (leaderImg) {
-        ctx.drawImage(leaderImg, PADDING + 24, PADDING + 24, 232, 324);
+        ctx.drawImage(leaderImg, PADDING + 24, PADDING + 20, CARD_W, CARD_H);
       }
 
-      const textX = PADDING + 290;
+      const textX = PADDING + 420;
       const deckName = document.getElementById('deckNameInput').value.trim() || 'OPTCG 牌組';
       ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 44px "Microsoft JhengHei", sans-serif';
-      ctx.fillText(deckName, textX, PADDING + 76);
+      ctx.font = 'bold 48px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(deckName, textX, PADDING + 88);
 
       ctx.fillStyle = '#f1f5f9';
-      ctx.font = '26px "Microsoft JhengHei", sans-serif';
+      ctx.font = '28px "Microsoft JhengHei", sans-serif';
       ctx.fillText(
         `領航卡：${deckLeader ? `${deckLeader.name} (${deckLeader.uid})` : '未指定'}  |  主牌組：${getMainDeckTotal()} / 50 張`,
         textX,
-        PADDING + 128
+        PADDING + 148
       );
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '23px "Microsoft JhengHei", sans-serif';
+      ctx.font = '25px "Microsoft JhengHei", sans-serif';
       ctx.fillText(
         `${document.getElementById('typeBreakdown').textContent}   |   ${document.getElementById('counterBreakdown').innerText.replace(/\n/g, '  ')}`,
         textX,
-        PADDING + 172
+        PADDING + 198
       );
 
-      // 繪製費用曲線長條圖
+      // 繪製費用曲線長條圖（與領袖卡底部切齊）
       const curve = new Array(11).fill(0);
       sorted.forEach(({ card, qty }) => {
         curve[Math.min(10, Math.max(0, card._costNum ?? 0))] += qty;
       });
       const maxC = Math.max(1, ...curve);
       curve.forEach((val, idx) => {
-        const bx = textX + idx * 72;
-        const by = PADDING + 312;
-        const bh = Math.round((val / maxC) * 95);
+        const bx = textX + idx * 124;
+        const by = PADDING + 475;
+        const bh = Math.round((val / maxC) * 165);
         ctx.fillStyle = '#334155';
-        ctx.fillRect(bx, by - 95, 50, 95);
+        ctx.fillRect(bx, by - 165, 86, 165);
         if (val > 0) {
           ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(bx, by - bh, 50, bh);
+          ctx.fillRect(bx, by - bh, 86, bh);
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 21px sans-serif';
-          ctx.fillText(String(val), bx + 15, by - bh - 8);
+          ctx.font = 'bold 26px sans-serif';
+          ctx.fillText(String(val), bx + 28, by - bh - 12);
         }
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '19px sans-serif';
-        ctx.fillText(idx === 10 ? '10+' : String(idx), bx + 12, by + 26);
+        ctx.font = '22px sans-serif';
+        ctx.fillText(idx === 10 ? '10+' : String(idx), bx + 24, by + 34);
       });
 
       // 繪製主牌組所有卡片與張數角標
