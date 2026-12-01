@@ -715,6 +715,14 @@
       .trim();
   };
 
+  // 方案一：透過 wsrv.nl 免費 CDN 圖片代理轉發，繞過官網 Cross-Origin-Resource-Policy: same-site 限制
+  function getCardImageSrc(card) {
+    if (!card) return '';
+    if (card.local_image) return card.local_image;
+    if (!card.image_url) return '';
+    return `https://wsrv.nl/?url=${encodeURIComponent(card.image_url)}&output=webp&q=85`;
+  }
+
   function showToast(msg, isWarn = false) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -1049,8 +1057,7 @@
     if (deckLeader) {
       leaderBox.classList.add('has-leader');
       leaderImg.style.display = 'block';
-      leaderImg.src = deckLeader.local_image || `images/${deckLeader.uid}.png`;
-      leaderImg.onerror = () => { leaderImg.src = deckLeader.image_url; };
+      leaderImg.src = getCardImageSrc(deckLeader);
       document.getElementById('leaderName').textContent = `${deckLeader.name} (${deckLeader.uid})`;
       document.getElementById('leaderSub').textContent = `${deckLeader.color} · 生命 ${deckLeader.cost_or_life} · 力量 ${deckLeader.power}`;
       removeLeaderBtn.style.display = 'inline-block';
@@ -1131,10 +1138,10 @@
     listEl.innerHTML = sortedEntries
       .map(({ card, qty }) => {
         const isInvalid = deckLeader && !card._colors.every((col) => deckLeader._colors.includes(col));
-        const localSrc = card.local_image || `images/${card.uid}.png`;
+        const imgSrc = getCardImageSrc(card);
         return `
           <div class="deck-row ${isInvalid ? 'invalid-color' : ''}">
-            <img src="${localSrc}" onerror="this.onerror=null;this.src='${card.image_url}';" onclick="openCardModalByUid('${card.uid}')" />
+            <img src="${imgSrc}" onclick="openCardModalByUid('${card.uid}')" />
             <div class="deck-row-info" onclick="openCardModalByUid('${card.uid}')">
               <div class="deck-row-name">${card.name}</div>
               <div class="deck-row-sub">${card.uid} · 費${card.cost_or_life} · ${card.color}</div>
@@ -1163,7 +1170,7 @@
 
     grid.innerHTML = pageItems
       .map((c) => {
-        const localSrc = c.local_image || `images/${c.uid}.png`;
+        const imgSrc = getCardImageSrc(c);
         const inDeckQty =
           c.type === 'LEADER'
             ? deckLeader?.uid === c.uid ? 'LEADER' : ''
@@ -1172,7 +1179,7 @@
         return `
           <div class="card-item">
             <div class="card-img-wrap" onclick="openCardModalByUid('${c.uid}')">
-              <img src="${localSrc}" onerror="this.onerror=null;this.src='${c.image_url}';" loading="lazy" alt="${c.name}" />
+              <img src="${imgSrc}" loading="lazy" alt="${c.name}" />
               ${inDeckQty ? `<div class="in-deck-badge">${inDeckQty}</div>` : ''}
               <div class="card-actions-overlay" onclick="event.stopPropagation()">
                 ${deckEntries.has(c.uid) ? `<button class="quick-btn" title="減少 1 張" onclick="removeCardFromDeck('${c.uid}')">-</button>` : ''}
@@ -1233,10 +1240,10 @@
     const handGrid = document.getElementById('mulliganHandGrid');
     handGrid.innerHTML = simHand
       .map((c) => {
-        const localSrc = c.local_image || `images/${c.uid}.png`;
+        const imgSrc = getCardImageSrc(c);
         return `
           <div class="hand-card">
-            <img src="${localSrc}" onerror="this.onerror=null;this.src='${c.image_url}';" alt="${c.name}" />
+            <img src="${imgSrc}" alt="${c.name}" />
             <div class="cap">費 ${c.cost_or_life} · 反擊 ${c.counter}</div>
           </div>
         `;
@@ -1290,8 +1297,7 @@
     if (!card) return;
     currentModalCard = card;
     const imgEl = document.getElementById('modalImg');
-    imgEl.src = card.local_image || `images/${card.uid}.png`;
-    imgEl.onerror = () => { imgEl.src = card.image_url; };
+    imgEl.src = getCardImageSrc(card);
 
     document.getElementById('modalMetaTop').textContent = `${card.uid} | ${card.rarity} | ${card.type}`;
     document.getElementById('modalName').textContent = card.name;
@@ -1414,14 +1420,8 @@
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
-        img.onerror = () => {
-          const fallback = new Image();
-          fallback.crossOrigin = 'anonymous';
-          fallback.onload = () => resolve(fallback);
-          fallback.onerror = () => resolve(null);
-          fallback.src = card.image_url;
-        };
-        img.src = card.local_image || `images/${card.uid}.png`;
+        img.onerror = () => resolve(null);
+        img.src = getCardImageSrc(card);
       });
 
     if (deckLeader) {
@@ -1507,7 +1507,7 @@
       link.click();
       showToast('卡表圖片已匯出下載！');
     } catch {
-      alert('圖片匯出受瀏覽器本地安全性限制。請透過 npx serve . 本地伺服器開啟網頁即可正常匯出 PNG！');
+      alert('圖片匯出失敗，請確認所有圖片皆已正常載入後再試一次！');
     }
   });
 
