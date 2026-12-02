@@ -23,7 +23,6 @@
       --danger: #ef4444;
       --success: #22c55e;
       --warn: #f59e0b;
-      /* 收斂後的統一工具按鈕色系 */
       --tool-primary-bg: #2563eb;
       --tool-primary-hover: #1d4ed8;
       --tool-sub-bg: #1e293b;
@@ -86,7 +85,6 @@
     .btn-danger:hover:not(:disabled) { background: #dc2626; }
     .btn-sm { padding: 5px 9px; font-size: 0.8rem; }
 
-    /* 統一色系工具按鈕（同色系微調，不刺眼、易掃描） */
     .btn-tool-primary {
       background: var(--tool-primary-bg);
       color: #f8fafc;
@@ -128,7 +126,6 @@
     /* 左側：篩選與卡池 */
     .pool-section { padding: 14px 16px; min-width: 0; max-width: 100%; }
 
-    /* 手機版篩選折疊控制列（桌面版隱藏） */
     .mobile-filter-bar {
       display: none;
       gap: 8px;
@@ -136,7 +133,6 @@
       min-width: 0;
     }
 
-    /* 電腦版 12 欄精準配置 */
     .filter-panel {
       background: var(--panel);
       padding: 14px;
@@ -164,7 +160,6 @@
     .fg-counter { grid-column: span 2; }
     .fg-actions { grid-column: span 2; justify-content: flex-end; gap: 7px; }
 
-    /* 顏色標籤與雙色勾選列 */
     .color-multi-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .selected-color-tags {
       display: flex;
@@ -292,7 +287,6 @@
     .page-size-select { width: auto !important; padding: 4px 8px !important; font-size: 0.82rem !important; }
     .pagination { display: flex; gap: 8px; align-items: center; }
 
-    /* 卡池底部專用分頁列 */
     .bottom-pagination-bar {
       margin-top: 18px;
       padding: 12px 16px;
@@ -384,7 +378,6 @@
     }
     .drawer-mobile-header { display: none; }
 
-    /* 底部懸浮組牌狀態列（僅在平板/手機顯示） */
     .mobile-bottom-bar {
       display: none;
       position: fixed;
@@ -402,7 +395,6 @@
       box-shadow: 0 -4px 16px rgba(0,0,0,0.5);
     }
 
-    /* ==================== 平板與手機響應式斷點 (<= 1080px) ==================== */
     @media (max-width: 1080px) {
       .workspace { grid-template-columns: minmax(0, 1fr); padding-bottom: 76px; }
       .mobile-bottom-bar { display: flex; }
@@ -435,7 +427,6 @@
       .deck-list { min-height: 180px; overflow-y: visible; }
     }
 
-    /* ==================== 手機專屬微調與友善觸控 (<= 640px) ==================== */
     @media (max-width: 640px) {
       .pool-section { padding: 10px 10px; }
       .mobile-filter-bar { display: flex; }
@@ -497,7 +488,6 @@
       #loadStatus { display: none; }
     }
 
-    /* 多套牌組存檔管理列 */
     .slot-manager {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -627,7 +617,6 @@
     .deck-row-ctrl { display: flex; align-items: center; gap: 6px; }
     .qty-badge { font-weight: 700; min-width: 20px; text-align: center; color: var(--accent); }
 
-    /* 同類型按鈕對齊排在同一列（2 欄整齊分組） */
     .deck-export-actions {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -637,7 +626,6 @@
       grid-column: span 2;
     }
 
-    /* Toast */
     .toast {
       position: fixed;
       top: 62px;
@@ -670,7 +658,6 @@
       padding: 14px;
     }
     .modal-backdrop.active { display: flex; }
-    /* 卡片詳情彈窗置於模擬器之上，點卡檢視不被模擬器遮擋 */
     #detailModal {
       z-index: 85;
     }
@@ -684,15 +671,6 @@
       overflow-y: auto;
       padding: 18px;
       position: relative;
-    }
-    .detail-grid {
-      display: grid;
-      grid-template-columns: 260px 1fr;
-      gap: 18px;
-    }
-    @media (max-width: 680px) {
-      .detail-grid { grid-template-columns: 1fr; }
-      .detail-img-col { max-width: 220px; margin: 0 auto; }
     }
     .modal-close {
       position: absolute;
@@ -710,8 +688,6 @@
       align-items: center;
       justify-content: center;
     }
-    .detail-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.86rem; }
-    .detail-table th { text-align: left; color: var(--muted); width: 86px; padding: 4px 0; }
     .effect-box {
       background: var(--bg);
       padding: 10px;
@@ -723,7 +699,151 @@
     }
     .kw-highlight { color: #fbbf24; font-weight: 700; }
 
-    /* 匯入彈窗專用樣式 */
+    /* ==================== 卡片詳情彈窗：電腦版（單欄逐列對齊） ==================== */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .detail-info-col {
+      min-width: 0;
+      padding-right: 28px;
+    }
+    .detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.86rem;
+    }
+    .detail-table th {
+      text-align: left;
+      color: var(--muted);
+      width: 106px;
+      padding: 5px 8px 5px 0;
+      vertical-align: top;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .detail-table td {
+      padding: 5px 0;
+      vertical-align: top;
+      min-width: 0;
+    }
+    .detail-kv-lbl { display: none; }
+    .detail-kv-val { display: inline; }
+
+    /* ==================== 卡片詳情彈窗：手機版 2 欄整齊網格排列 ==================== */
+    @media (max-width: 640px) {
+      #detailModal {
+        padding: 8px;
+      }
+      #detailModal .modal-content {
+        padding: 10px 12px 14px;
+        max-height: 95dvh;
+        border-radius: 10px;
+      }
+      #detailModal .modal-close {
+        top: 7px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+        font-size: 1.15rem;
+      }
+      #detailModal .detail-grid {
+        grid-template-columns: 96px minmax(0, 1fr);
+        gap: 10px;
+        align-items: start;
+      }
+      #detailModal .detail-img-col {
+        max-width: 96px;
+        margin: 0;
+      }
+      #detailModal #modalAddBtn {
+        margin-top: 6px !important;
+        padding: 6px 6px !important;
+        font-size: 0.74rem !important;
+      }
+      #detailModal .detail-info-col {
+        padding-right: 0;
+      }
+      #detailModal #modalMetaTop {
+        font-size: 0.72rem;
+        padding-right: 28px;
+      }
+      #detailModal #modalName {
+        font-size: 1rem;
+        margin: 2px 0 6px !important;
+        line-height: 1.25;
+      }
+      #detailModal .detail-table th {
+        display: none;
+      }
+      #detailModal .detail-table {
+        display: block;
+        width: 100%;
+        margin-top: 4px;
+      }
+      #detailModal .detail-table tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 6px;
+        width: 100%;
+      }
+      #detailModal .detail-table tr {
+        display: block;
+        min-width: 0;
+      }
+      #detailModal .detail-table tr.single-col-row {
+        grid-column: span 2;
+      }
+      #detailModal .detail-table td {
+        display: block;
+        padding: 0;
+        min-width: 0;
+      }
+      #detailModal .detail-kv {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr);
+        align-items: baseline;
+        gap: 4px;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(51, 65, 85, 0.7);
+        border-radius: 5px;
+        padding: 3px 6px;
+        min-width: 0;
+      }
+      #detailModal .detail-kv-lbl {
+        display: block;
+        color: var(--muted);
+        font-size: 0.68rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      #detailModal .detail-kv-val {
+        display: block;
+        color: var(--text);
+        font-size: 0.74rem;
+        font-weight: 600;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        text-align: right;
+      }
+      #detailModal .detail-table tr.single-col-row .detail-kv {
+        grid-template-columns: 62px minmax(0, 1fr);
+      }
+      #detailModal .detail-table tr.single-col-row .detail-kv-val {
+        text-align: left;
+      }
+      #detailModal .effect-box {
+        margin-top: 7px !important;
+        padding: 7px 9px !important;
+        font-size: 0.78rem !important;
+        line-height: 1.38;
+      }
+    }
+
     .qr-drop-zone {
       border: 1.5px dashed var(--accent);
       background: rgba(56, 189, 248, 0.08);
@@ -885,7 +1005,16 @@
       gap: 10px;
       margin: 12px 0;
     }
-    @media (max-width: 640px) { .mulligan-hand { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
+    @media (max-width: 640px) {
+      #mulliganModal { padding: 8px; }
+      #mulliganModal .modal-content { padding: 10px 12px 14px; max-height: 95dvh; }
+      .sim-leader-card { padding: 8px; gap: 8px; margin-top: 6px; }
+      .sim-leader-card img { width: 42px; height: 59px; }
+      .sim-leader-effect { font-size: 0.74rem; padding: 5px 7px; margin-top: 4px; }
+      .life-zone-bar { padding: 6px 9px; margin-top: 6px; }
+      .mulligan-hand { grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+      .mulligan-stats { padding: 7px 9px; font-size: 0.74rem; gap: 4px 10px; margin-bottom: 8px; }
+    }
     .hand-card {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -899,7 +1028,7 @@
       border-color: var(--accent);
     }
     .hand-card img { width: 100%; aspect-ratio: 600 / 838; object-fit: cover; display: block; }
-    .hand-card .cap { padding: 6px 4px; font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+    .hand-card .cap { padding: 5px 4px; font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
     .hand-card .cap-name { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mulligan-stats {
       background: var(--bg);
@@ -1088,7 +1217,6 @@
       <span class="deck-count-pill" id="deckCountPill">0 / 50</span>
     </div>
 
-    <!-- 領航卡槽 -->
     <div class="leader-box" id="leaderBox">
       <img class="leader-thumb" id="leaderImg" src="" alt="" style="display:none;" />
       <div style="flex:1;min-width:0;">
@@ -1101,7 +1229,6 @@
 
     <div class="color-warning" id="colorWarning"></div>
 
-    <!-- 費用曲線 -->
     <div class="curve-box">
       <div class="curve-title">
         <span>費用曲線 (0 ~ 10+)</span>
@@ -1115,14 +1242,12 @@
       </div>
     </div>
 
-    <!-- 牌組卡片清單 -->
     <div class="deck-list" id="deckList">
       <div style="text-align:center;color:var(--muted);padding:24px 10px;font-size:0.85rem;">
         牌組目前是空的<br/>點擊卡片右下角的「+」開始組牌
       </div>
     </div>
 
-    <!-- 同類型按鈕對齊排在同一列 + 統一低雜訊色系 + 前綴符號 -->
     <div class="deck-export-actions">
       <button class="btn btn-tool-primary span-2" id="openMulliganBtn">🎲 起手抽牌模擬</button>
       <button class="btn btn-tool-sub" id="copyTextBtn">📋 複製文字卡表</button>
@@ -1134,7 +1259,6 @@
   </aside>
 </div>
 
-<!-- 行動裝置底部懸浮狀態列 -->
 <div class="mobile-bottom-bar" id="mobileBottomBar">
   <div style="min-width:0;flex:1;">
     <div id="mobileDeckTitle" style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">我的自訂牌組</div>
@@ -1151,22 +1275,96 @@
     <button class="modal-close" id="closeModal">&times;</button>
     <div class="detail-grid">
       <div class="detail-img-col">
-        <img id="modalImg" src="" alt="" style="width:100%;border-radius:8px;" />
+        <img id="modalImg" src="" alt="" style="width:100%;border-radius:8px;display:block;" />
         <button class="btn" id="modalAddBtn" style="width:100%;margin-top:10px;padding:10px;">+ 加入牌組</button>
       </div>
-      <div>
+      <div class="detail-info-col">
         <div style="color:var(--accent);font-weight:700;" id="modalMetaTop"></div>
         <h2 id="modalName" style="margin:4px 0 8px;"></h2>
         <table class="detail-table">
-          <tr><th>顏色</th><td id="modalColor"></td></tr>
-          <tr><th>費用/生命</th><td id="modalCost"></td></tr>
-          <tr><th>屬性</th><td id="modalAttr"></td></tr>
-          <tr><th>力量值</th><td id="modalPower"></td></tr>
-          <tr><th>反擊值</th><td id="modalCounter"></td></tr>
-          <tr><th>特徵</th><td id="modalFeature"></td></tr>
-          <tr><th>擴張記號</th><td id="modalBlock"></td></tr>
-          <tr><th>收錄系列</th><td id="modalSeries"></td></tr>
-          <tr><th>獲取方式</th><td id="modalGetInfo"></td></tr>
+          <tbody>
+            <tr>
+              <th>顏色</th>
+              <td>
+                <div class="detail-kv">
+                  <span class="detail-kv-lbl">顏色</span>
+                  <span class="detail-kv-val" id="modalColor"></span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <th>費用</th>
+              <td>
+                <div class="detail-kv">
+                  <span class="detail-kv-lbl">費用</span>
+                  <span class="detail-kv-val" id="modalCost"></span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <th>力量值</th>
+              <td>
+                <div class="detail-kv">
+                  <span class="detail-kv-lbl">力量值</span>
+                  <span class="detail-kv-val" id="modalPower"></span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <th>反擊值</th>
+              <td>
+                <div class="detail-kv">
+                  <span class="detail-kv-lbl">反擊值</span>
+                  <span class="detail-kv-val" id="modalCounter"></span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <th>屬性</th>
+              <td>
+                <div class="detail-kv">
+                  <span class="detail-kv-lbl">屬性</span>
+                  <span class="detail-kv-val" id="modalAttr"></span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <th>擴張記號</th>
+              <td>
+                <div class="detail-kv">
+                  <span class="detail-kv-lbl">擴張記號</span>
+                  <span class="detail-kv-val" id="modalBlock"></span>
+                </div>
+              </td>
+            </tr>
+            <tr class="single-col-row">
+              <th>特徵</th>
+              <td>
+                <div class="detail-kv">
+                  <span class="detail-kv-lbl">特徵</span>
+                  <span class="detail-kv-val" id="modalFeature"></span>
+                </div>
+              </td>
+            </tr>
+            <tr class="single-col-row">
+              <th>收錄系列</th>
+              <td>
+                <div class="detail-kv">
+                  <span class="detail-kv-lbl">收錄系列</span>
+                  <span class="detail-kv-val" id="modalSeries"></span>
+                </div>
+              </td>
+            </tr>
+            <tr class="single-col-row">
+              <th>獲取方式</th>
+              <td>
+                <div class="detail-kv">
+                  <span class="detail-kv-lbl">獲取方式</span>
+                  <span class="detail-kv-val" id="modalGetInfo"></span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
         </table>
         <div class="effect-box" id="modalEffect"></div>
         <div class="effect-box" id="modalTrigger" style="display:none;border-color:#eab308;"></div>
@@ -1190,10 +1388,8 @@
       </div>
     </div>
 
-    <!-- 領航卡資訊與效果 -->
     <div class="sim-leader-card" id="simLeaderCard"></div>
 
-    <!-- 生命區狀態與展開內容 -->
     <div class="life-zone-bar">
       <div style="font-size:0.84rem;">
         <span>生命區張數：</span>
@@ -1207,7 +1403,6 @@
       <div class="life-cards-grid" id="lifeZoneCardsGrid"></div>
     </div>
 
-    <!-- 起手/手牌區 -->
     <div class="mulligan-hand" id="mulliganHandGrid"></div>
     <div class="mulligan-stats" id="mulliganStats"></div>
 
@@ -1219,7 +1414,6 @@
   </div>
 </div>
 
-<!-- 抽牌模擬器收合後的精簡懸浮列（桌機與手機皆相容） -->
 <div class="sim-collapsed-bar" id="simCollapsedBar">
   <div class="sim-collapsed-info" id="simCollapsedSummary">
     🎲 抽牌模擬器已收合 · 手牌 5 張 · 牌庫剩餘 0 張
@@ -1230,7 +1424,6 @@
   </div>
 </div>
 
-<!-- 行動裝置圖片預覽與長按儲存彈窗 -->
 <div class="modal-backdrop" id="imgPreviewModal">
   <div class="modal-content" style="max-width:520px;text-align:center;">
     <button class="modal-close" id="closeImgPreview">&times;</button>
@@ -1240,7 +1433,6 @@
   </div>
 </div>
 
-<!-- 複合式牌組匯入彈窗（支援多格式文字 / 分享連結 / 牌組圖 QR Code） -->
 <div class="modal-backdrop" id="importModal">
   <div class="modal-content" style="max-width:540px;">
     <button class="modal-close" id="closeImportModal">&times;</button>
@@ -1345,7 +1537,6 @@
       .trim();
   };
 
-  // 費用顯示：'-' 或空值改為 0
   function formatCostDisplay(card) {
     if (!card) return '0';
     const rawCost = String(card.cost_or_life ?? '').trim();
@@ -1353,7 +1544,6 @@
     return rawCost;
   }
 
-  // 反擊值顯示統一比照圖鑑規則：'-' 或 0 顯示為「無反擊值」
   function formatCounterDisplay(card) {
     if (!card) return '無反擊值';
     const rawCounter = String(card.counter ?? '').trim();
@@ -2169,7 +2359,7 @@
       leaderImg.style.display = 'block';
       leaderImg.src = getCardImageSrc(deckLeader);
       document.getElementById('leaderName').textContent = `${deckLeader.name} (${deckLeader.uid})`;
-      document.getElementById('leaderSub').textContent = `${deckLeader.color} · 生命 ${deckLeader.cost_or_life} · 力量 ${deckLeader.power}`;
+      document.getElementById('leaderSub').textContent = `${deckLeader.color} · 費用 ${formatCostDisplay(deckLeader)} · 力量 ${deckLeader.power}`;
       removeLeaderBtn.style.display = 'inline-block';
     } else {
       leaderBox.classList.remove('has-leader');
@@ -2311,7 +2501,7 @@
             <div class="card-meta" onclick="openCardModalByUid('${c.uid}')">
               <div class="no">${c.uid} | ${c.rarity}</div>
               <div class="title" title="${c.name}">${c.name}</div>
-              <div class="sub">${c.color} · ${c.type} · 費:${c.cost_or_life} / 力:${c.power}</div>
+              <div class="sub">${c.color} · ${c.type} · 費:${formatCostDisplay(c)} / 力:${c.power}</div>
             </div>
           </div>
         `;
@@ -2323,8 +2513,6 @@
     const gridTop = document.getElementById('poolSection').offsetTop - 52;
     window.scrollTo({ top: Math.max(0, gridTop), behavior: 'smooth' });
   }
-
-  /* ==================== 起手抽牌模擬器（單次調度 + 生命區扣牌 + 再抽一 + 收合懸浮） ==================== */
 
   function shuffleArray(arr) {
     const copy = [...arr];
@@ -2435,7 +2623,7 @@
       ${imgSrc ? `<img src="${imgSrc}" alt="${deckLeader.name}" style="cursor:pointer;" onclick="openCardModalByUid('${deckLeader.uid}')" />` : ''}
       <div class="sim-leader-meta">
         <div class="sim-leader-title" style="cursor:pointer;" onclick="openCardModalByUid('${deckLeader.uid}')">${deckLeader.name}（${deckLeader.uid}）</div>
-        <div class="sim-leader-sub">${deckLeader.color} · 生命值：${deckLeader.cost_or_life} · 力量：${deckLeader.power} · 特徵：${deckLeader.feature || '-'}</div>
+        <div class="sim-leader-sub">${deckLeader.color} · 費用：${formatCostDisplay(deckLeader)} · 力量：${deckLeader.power} · 特徵：${deckLeader.feature || '-'}</div>
         <div class="sim-leader-effect">${formatEffectHtml(deckLeader.effect)}${triggerPart}</div>
       </div>
     `;
@@ -2448,7 +2636,7 @@
 
     countText.textContent = `${simLifeZone.length} 張`;
     ruleHint.textContent = deckLeader
-      ? `（領航卡生命 ${getLeaderLifeCount()}）`
+      ? `（領航卡費用/起始生命 ${formatCostDisplay(deckLeader)}）`
       : '（未指定領航卡）';
 
     if (simLifeZone.length === 0) {
@@ -2592,8 +2780,6 @@
     if (e.target.id === 'mulliganModal') closeSimSession();
   });
 
-  /* ==================== 詳情彈窗、分享連結與匯出工具 ==================== */
-
   window.addCardByUid = (uid) => addCardToDeck(cardByUid.get(uid));
   window.removeCardFromDeck = removeCardFromDeck;
   window.openCardModalByUid = (uid) => {
@@ -2605,7 +2791,7 @@
     document.getElementById('modalMetaTop').textContent = `${card.uid} | ${card.rarity} | ${card.type}`;
     document.getElementById('modalName').textContent = card.name;
     document.getElementById('modalColor').textContent = card.color;
-    document.getElementById('modalCost').textContent = card.cost_or_life;
+    document.getElementById('modalCost').textContent = formatCostDisplay(card);
     document.getElementById('modalAttr').textContent = card.attribute;
     document.getElementById('modalPower').textContent = card.power;
     document.getElementById('modalCounter').textContent = formatCounterDisplay(card);
