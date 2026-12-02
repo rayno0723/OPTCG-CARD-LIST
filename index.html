@@ -23,6 +23,12 @@
       --danger: #ef4444;
       --success: #22c55e;
       --warn: #f59e0b;
+      /* 收斂後的統一工具按鈕色系 */
+      --tool-primary-bg: #2563eb;
+      --tool-primary-hover: #1d4ed8;
+      --tool-sub-bg: #1e293b;
+      --tool-sub-border: #475569;
+      --tool-sub-hover: #29384e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html {
@@ -65,19 +71,52 @@
       font-weight: 600;
       cursor: pointer;
       font-size: 0.84rem;
-      transition: background 0.15s;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
       white-space: nowrap;
     }
-    .btn:hover { background: var(--accent-hover); color: #fff; }
+    .btn:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-secondary { background: #334155; color: var(--text); }
-    .btn-secondary:hover { background: #475569; }
+    .btn-secondary:hover:not(:disabled) { background: #475569; }
     .btn-success { background: var(--success); color: #052e16; }
-    .btn-success:hover { background: #16a34a; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #16a34a; color: #fff; }
     .btn-warn { background: var(--warn); color: #451a03; }
-    .btn-warn:hover { background: #d97706; color: #fff; }
+    .btn-warn:hover:not(:disabled) { background: #d97706; color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-danger:hover { background: #dc2626; }
+    .btn-danger:hover:not(:disabled) { background: #dc2626; }
     .btn-sm { padding: 5px 9px; font-size: 0.8rem; }
+
+    /* 統一色系工具按鈕（同色系微調，不刺眼、易掃描） */
+    .btn-tool-primary {
+      background: var(--tool-primary-bg);
+      color: #f8fafc;
+      border: 1px solid #3b82f6;
+    }
+    .btn-tool-primary:hover:not(:disabled) {
+      background: var(--tool-primary-hover);
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+    .btn-tool-sub {
+      background: var(--tool-sub-bg);
+      color: #e2e8f0;
+      border: 1px solid var(--tool-sub-border);
+    }
+    .btn-tool-sub:hover:not(:disabled) {
+      background: var(--tool-sub-hover);
+      border-color: #64748b;
+      color: #ffffff;
+    }
+    .btn-tool-danger {
+      background: #1e293b;
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+    .btn-tool-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: #ef4444;
+      color: #fee2e2;
+    }
 
     .workspace {
       display: grid;
@@ -125,7 +164,7 @@
     .fg-counter { grid-column: span 2; }
     .fg-actions { grid-column: span 2; justify-content: flex-end; gap: 7px; }
 
-    /* 多選顏色標籤與多色勾選列 */
+    /* 顏色標籤與雙色勾選列 */
     .color-multi-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .selected-color-tags {
       display: flex;
@@ -409,7 +448,6 @@
       .filter-panel.expanded { display: grid; }
       .desktop-search-group { display: none; }
 
-      /* 手機版重新排序：讓顏色區有較大空間，並將「卡片種類」往下移至稀有度/關鍵字後 */
       .fg-series { order: 1; }
       .fg-getinfo { order: 2; }
       .fg-color { order: 3; }
@@ -423,7 +461,6 @@
       .fg-counter { order: 11; }
       .fg-actions { order: 12; }
 
-      /* 手機版加大顏色標籤、× 按鈕與勾選框點擊面積 */
       .selected-color-tags { gap: 7px; }
       .color-chip {
         padding: 5px 10px;
@@ -590,10 +627,14 @@
     .deck-row-ctrl { display: flex; align-items: center; gap: 6px; }
     .qty-badge { font-weight: 700; min-width: 20px; text-align: center; color: var(--accent); }
 
+    /* 同類型按鈕對齊排在同一列（2 欄整齊分組） */
     .deck-export-actions {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+    .deck-export-actions .span-2 {
+      grid-column: span 2;
     }
 
     /* Toast */
@@ -629,6 +670,10 @@
       padding: 14px;
     }
     .modal-backdrop.active { display: flex; }
+    /* 卡片詳情彈窗置於模擬器之上，點卡檢視不被模擬器遮擋 */
+    #detailModal {
+      z-index: 85;
+    }
     .modal-content {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -706,11 +751,139 @@
     }
 
     /* 起手抽牌模擬器 */
+    .sim-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-right: 38px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sim-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sim-collapsed-bar {
+      display: none;
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(760px, calc(100% - 24px));
+      background: rgba(15, 23, 42, 0.97);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 14px;
+      z-index: 75;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sim-collapsed-bar.active {
+      display: flex;
+    }
+    .sim-collapsed-info {
+      font-size: 0.84rem;
+      min-width: 0;
+      flex: 1;
+    }
+    .sim-collapsed-btns {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .sim-leader-card {
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .sim-leader-card img {
+      width: 54px;
+      height: 76px;
+      border-radius: 5px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #0b1120;
+    }
+    .sim-leader-meta { flex: 1; min-width: 0; }
+    .sim-leader-title { font-weight: 700; font-size: 0.92rem; color: var(--accent); }
+    .sim-leader-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .sim-leader-effect {
+      font-size: 0.8rem;
+      color: var(--text);
+      margin-top: 6px;
+      white-space: pre-wrap;
+      line-height: 1.4;
+      background: rgba(30, 41, 59, 0.65);
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .life-zone-bar {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .life-zone-panel {
+      display: none;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .life-zone-panel.open { display: block; }
+    .life-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .life-mini-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      text-align: center;
+    }
+    .life-mini-card img {
+      width: 100%;
+      aspect-ratio: 600 / 838;
+      object-fit: cover;
+      display: block;
+    }
+    .life-mini-cap {
+      padding: 4px;
+      font-size: 0.68rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .mulligan-hand {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 10px;
-      margin: 14px 0;
+      margin: 12px 0;
     }
     @media (max-width: 640px) { .mulligan-hand { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
     .hand-card {
@@ -719,9 +892,15 @@
       border-radius: 8px;
       overflow: hidden;
       text-align: center;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .hand-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
     }
     .hand-card img { width: 100%; aspect-ratio: 600 / 838; object-fit: cover; display: block; }
-    .hand-card .cap { padding: 5px 4px; font-size: 0.72rem; color: var(--muted); }
+    .hand-card .cap { padding: 6px 4px; font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+    .hand-card .cap-name { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mulligan-stats {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -755,7 +934,6 @@
 <div class="workspace">
   <!-- 左側：篩選與卡池 -->
   <section class="pool-section" id="poolSection">
-    <!-- 手機版精簡搜尋與篩選展開列 -->
     <div class="mobile-filter-bar">
       <input type="text" id="mobileSearchInput" placeholder="搜尋卡名 / 編號 / 效果..." style="flex:1;" />
       <button class="btn btn-secondary" id="toggleFilterBtn">篩選條件 ▼</button>
@@ -778,7 +956,7 @@
       </div>
 
       <div class="filter-group fg-color">
-        <label>顏色（最多 2 色，點選加入）</label>
+        <label id="colorFilterLabel">顏色（未勾選：同時含所選色；勾選雙色：限 2 色）</label>
         <div class="color-multi-wrap">
           <select id="colorPickerSelect">
             <option value="">＋ 選擇顏色加入...</option>
@@ -793,11 +971,11 @@
           <div class="multicolor-toggle-row">
             <label class="multicolor-check-label">
               <input type="checkbox" id="multicolorOnlyFilter" class="filter-checkbox" />
-              多色 / 多色領航
+              雙色 / 雙色領航
             </label>
           </div>
           <div class="color-lock-hint" id="colorLockHint" style="display:none;">
-            已選滿 2 色，請先按 × 移除其中一色再更換
+            已勾選雙色且選滿 2 色，請先按 × 移除其中一色再更換
           </div>
         </div>
       </div>
@@ -863,7 +1041,6 @@
       </div>
     </div>
 
-    <!-- 頂部資訊與每頁顯示數量切換 -->
     <div class="toolbar">
       <div id="resultCount">尚未載入資料</div>
       <div class="toolbar-right">
@@ -879,7 +1056,6 @@
 
     <div class="card-grid" id="cardGrid"></div>
 
-    <!-- 卡池最下方分頁控制列 -->
     <div class="bottom-pagination-bar">
       <button class="btn btn-secondary prevPageBtn">← 上一頁</button>
       <span class="pageInfoText" style="font-weight:700;font-size:0.9rem;min-width:72px;text-align:center;">1 / 1</span>
@@ -894,7 +1070,6 @@
       <button class="btn btn-secondary btn-sm" id="closeDrawerBtn">返回卡池 ✕</button>
     </div>
 
-    <!-- 多套牌組存檔切換器 -->
     <div class="slot-manager">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <label>牌組存檔槽位</label>
@@ -947,14 +1122,14 @@
       </div>
     </div>
 
-    <!-- 測試與匯出工具列 -->
+    <!-- 同類型按鈕對齊排在同一列 + 統一低雜訊色系 + 前綴符號 -->
     <div class="deck-export-actions">
-      <button class="btn btn-warn" id="openMulliganBtn">起手抽牌模擬</button>
-      <button class="btn btn-secondary" id="copyTextBtn">複製文字卡表</button>
-      <button class="btn" id="copyShareUrlBtn">複製分享連結</button>
-      <button class="btn btn-success" id="exportImageBtn">匯出牌組圖</button>
-      <button class="btn btn-secondary" id="importTextBtn">匯入卡表 / QR</button>
-      <button class="btn btn-danger" id="clearDeckBtn">清空目前牌組</button>
+      <button class="btn btn-tool-primary span-2" id="openMulliganBtn">🎲 起手抽牌模擬</button>
+      <button class="btn btn-tool-sub" id="copyTextBtn">📋 複製文字卡表</button>
+      <button class="btn btn-tool-sub" id="copyShareUrlBtn">🔗 複製分享連結</button>
+      <button class="btn btn-tool-sub" id="importTextBtn">📥 匯入卡表 / QR</button>
+      <button class="btn btn-tool-sub" id="exportImageBtn">🖼️ 匯出牌組圖</button>
+      <button class="btn btn-tool-danger span-2" id="clearDeckBtn">🗑️ 清空目前牌組</button>
     </div>
   </aside>
 </div>
@@ -1002,23 +1177,56 @@
 
 <!-- 起手抽牌模擬器彈窗 -->
 <div class="modal-backdrop" id="mulliganModal">
-  <div class="modal-content" style="max-width:780px;">
+  <div class="modal-content" style="max-width:800px;">
     <button class="modal-close" id="closeMulligan">&times;</button>
-    <div style="display:flex;justify-content:space-between;align-items:center;padding-right:36px;gap:8px;flex-wrap:wrap;">
+    <div class="sim-header-row">
       <div>
-        <h2 style="font-size:1.1rem;color:var(--accent);">起手 5 張抽牌模擬器</h2>
-        <p style="font-size:0.78rem;color:var(--muted);">支援官方規則全手牌重抽 (Mulligan)</p>
+        <h2 style="font-size:1.1rem;color:var(--accent);">起手 5 張抽牌模擬器（比賽規則）</h2>
+        <p style="font-size:0.78rem;color:var(--muted);">點擊手牌或生命卡可查看完整卡片資訊 · 重抽僅可調度 1 次</p>
       </div>
-      <span id="mulliganCountBadge" style="background:var(--bg);padding:4px 10px;border-radius:99px;font-size:0.78rem;border:1px solid var(--border);">第 1 次抽牌</span>
+      <div class="sim-header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="collapseSimBtn" title="將抽牌模擬器收合為懸浮列">➖ 收合模擬器</button>
+        <span id="mulliganCountBadge" style="background:var(--bg);padding:4px 10px;border-radius:99px;font-size:0.78rem;border:1px solid var(--border);">初始起手（可調度 1 次）</span>
+      </div>
     </div>
 
+    <!-- 領航卡資訊與效果 -->
+    <div class="sim-leader-card" id="simLeaderCard"></div>
+
+    <!-- 生命區狀態與展開內容 -->
+    <div class="life-zone-bar">
+      <div style="font-size:0.84rem;">
+        <span>生命區張數：</span>
+        <strong id="lifeZoneCountText" style="color:var(--accent);font-size:0.95rem;">0 張</strong>
+        <span id="lifeZoneRuleHint" style="color:var(--muted);font-size:0.76rem;margin-left:6px;"></span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="toggleLifeZoneBtn">展開生命區內容 ▼</button>
+    </div>
+    <div class="life-zone-panel" id="lifeZonePanel">
+      <div style="font-size:0.76rem;color:var(--muted);">生命區卡片（由上往下排列，點擊卡片可看詳情）：</div>
+      <div class="life-cards-grid" id="lifeZoneCardsGrid"></div>
+    </div>
+
+    <!-- 起手/手牌區 -->
     <div class="mulligan-hand" id="mulliganHandGrid"></div>
     <div class="mulligan-stats" id="mulliganStats"></div>
 
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-      <button class="btn btn-warn" id="doMulliganBtn">重抽起手 (Mulligan)</button>
-      <button class="btn" id="drawNextCardBtn">第一回合抽牌 (+1 張)</button>
+      <button type="button" class="btn btn-secondary" id="fullResetSimBtn">完全重置重試</button>
+      <button type="button" class="btn btn-warn" id="doMulliganBtn">調度重抽 (限 1 次)</button>
+      <button type="button" class="btn" id="drawNextCardBtn">回合抽牌 (+1 張)</button>
     </div>
+  </div>
+</div>
+
+<!-- 抽牌模擬器收合後的精簡懸浮列（桌機與手機皆相容） -->
+<div class="sim-collapsed-bar" id="simCollapsedBar">
+  <div class="sim-collapsed-info" id="simCollapsedSummary">
+    🎲 抽牌模擬器已收合 · 手牌 5 張 · 牌庫剩餘 0 張
+  </div>
+  <div class="sim-collapsed-btns">
+    <button type="button" class="btn btn-sm" id="expandSimBtn">展開模擬器 ▲</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="exitSimFromBarBtn">✕ 關閉</button>
   </div>
 </div>
 
@@ -1038,7 +1246,6 @@
     <button class="modal-close" id="closeImportModal">&times;</button>
     <h3 style="color:var(--accent);margin-bottom:6px;">匯入牌組（文字 / 外部代碼 / QR 圖片）</h3>
 
-    <!-- QR Code 圖片匯入區 -->
     <div class="qr-drop-zone" id="qrDropZone">
       <div style="font-weight:700;font-size:0.86rem;color:var(--accent);">📷 選擇或拖曳「含 QR Code 的牌組圖」一鍵還原</div>
       <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">支援本組牌器匯出的卡表圖片或 QR Code 截圖</div>
@@ -1071,9 +1278,8 @@
   const STORAGE_KEY_MULTI = 'optcg_multi_decks_v1';
   const STORAGE_KEY_LEGACY = 'optcg_saved_deck';
   const ALL_COLORS = ['紅', '綠', '藍', '紫', '黑', '黃'];
-  const MAX_SELECTED_COLORS = 2;
+  const DUAL_COLOR_LIMIT = 2;
 
-  // 數值區間預設上下限與級距（可依 JSON 實際值自動往上延伸）
   const RANGE_CONFIG = {
     cost: { minBase: 0, maxBase: 10, step: 1 },
     power: { minBase: 0, maxBase: 13000, step: 1000 },
@@ -1086,9 +1292,8 @@
   let currentPage = 1;
   let pageSize = 24;
 
-  // 多色篩選狀態（最多 2 色，依加入順序保留）
   let selectedColors = [];
-  let multicolorOnly = false;
+  let dualColorMode = false;
 
   let deckStore = {
     activeId: 'deck_default',
@@ -1108,10 +1313,13 @@
   let currentModalCard = null;
 
   let simDeckPool = [];
+  let simLifeZone = [];
   let simHand = [];
-  let mulliganTimes = 1;
+  let mulliganUsed = false;
+  let drawTurnCount = 0;
+  let simActiveSession = false;
+  let simCollapsed = false;
 
-  // 費用 / 力量 / 反擊：JSON 中為 '-' 或空值時一律轉為整數 0
   const parseZeroDefaultInt = (val) => {
     if (val === null || val === undefined) return 0;
     const str = String(val).trim();
@@ -1136,6 +1344,25 @@
       .replace(/\s+/g, ' ')
       .trim();
   };
+
+  // 費用顯示：'-' 或空值改為 0
+  function formatCostDisplay(card) {
+    if (!card) return '0';
+    const rawCost = String(card.cost_or_life ?? '').trim();
+    if (!rawCost || rawCost === '-') return '0';
+    return rawCost;
+  }
+
+  // 反擊值顯示統一比照圖鑑規則：'-' 或 0 顯示為「無反擊值」
+  function formatCounterDisplay(card) {
+    if (!card) return '無反擊值';
+    const rawCounter = String(card.counter ?? '').trim();
+    const numCounter = card._counterNum ?? parseZeroDefaultInt(rawCounter);
+    if (!rawCounter || rawCounter === '-' || numCounter <= 0) {
+      return '無反擊值';
+    }
+    return rawCounter.startsWith('+') ? rawCounter : `+${numCounter}`;
+  }
 
   function getCardImageSrc(card) {
     if (!card) return '';
@@ -1190,8 +1417,6 @@
     });
   }
 
-  /* ==================== 數值下拉選單（純整數選項，支援 JSON 上下限偵測與基準範圍保底） ==================== */
-
   function buildRangeSelectOptions(selectEl, minVal, maxVal, step, preferredVal) {
     const options = [];
     for (let v = minVal; v <= maxVal; v += step) {
@@ -1242,13 +1467,16 @@
     });
   }
 
-  /* ==================== 顏色多選與防呆邏輯 ==================== */
-
   function renderColorSelectorUI() {
     const picker = document.getElementById('colorPickerSelect');
     const tagsEl = document.getElementById('selectedColorTags');
     const lockHint = document.getElementById('colorLockHint');
-    const isFull = selectedColors.length >= MAX_SELECTED_COLORS;
+    const labelEl = document.getElementById('colorFilterLabel');
+    const isDualFull = dualColorMode && selectedColors.length >= DUAL_COLOR_LIMIT;
+
+    labelEl.textContent = dualColorMode
+      ? '顏色（雙色模式：最多選 2 色）'
+      : '顏色（可選多色，顯示同時含所有色卡片）';
 
     tagsEl.innerHTML = selectedColors
       .map(
@@ -1261,21 +1489,21 @@
       )
       .join('');
 
-    const defaultLabel = isFull
-      ? '已選滿 2 色（請按 × 移除）'
+    const defaultLabel = isDualFull
+      ? '雙色已選滿 2 色（請按 × 移除）'
       : '＋ 選擇顏色加入...';
 
     picker.innerHTML =
       `<option value="">${defaultLabel}</option>` +
       ALL_COLORS.map((col) => {
         const alreadyPicked = selectedColors.includes(col);
-        const disabledAttr = alreadyPicked || isFull ? 'disabled' : '';
+        const disabledAttr = alreadyPicked || isDualFull ? 'disabled' : '';
         const suffix = alreadyPicked ? ' (已選)' : '';
         return `<option value="${col}" ${disabledAttr}>${col}${suffix}</option>`;
       }).join('');
 
     picker.value = '';
-    lockHint.style.display = isFull ? 'block' : 'none';
+    lockHint.style.display = isDualFull ? 'block' : 'none';
   }
 
   function addSelectedColor(col) {
@@ -1284,8 +1512,8 @@
       showToast(`已選擇「${col}」`, true);
       return;
     }
-    if (selectedColors.length >= MAX_SELECTED_COLORS) {
-      showToast('已選滿 2 種顏色，請先按 × 刪除其中一色才能更換！', true);
+    if (dualColorMode && selectedColors.length >= DUAL_COLOR_LIMIT) {
+      showToast('雙色模式已選滿 2 種顏色，請先按 × 刪除其中一色才能更換！', true);
       renderColorSelectorUI();
       return;
     }
@@ -1302,27 +1530,19 @@
 
   function clearColorFilterState() {
     selectedColors = [];
-    multicolorOnly = false;
+    dualColorMode = false;
     document.getElementById('multicolorOnlyFilter').checked = false;
     renderColorSelectorUI();
   }
 
-  /* ==================== 系列與獲取方式雙層複合分類與時間排序 ==================== */
-
   function extractYearDateScore(str) {
     if (!str) return 0;
     const ymMatch = str.match(/(20\d{2})\s*[年\/\-]\s*(\d{1,2})/);
-    if (ymMatch) {
-      return Number(ymMatch[1]) * 100 + Number(ymMatch[2]);
-    }
+    if (ymMatch) return Number(ymMatch[1]) * 100 + Number(ymMatch[2]);
     const yMatch = str.match(/(20\d{2})/);
-    if (yMatch) {
-      return Number(yMatch[1]) * 100;
-    }
+    if (yMatch) return Number(yMatch[1]) * 100;
     const shortYear = str.match(/(?:^|[^\d])['’]?(2[2-9])(?:[^\d]|$)/);
-    if (shortYear) {
-      return (2000 + Number(shortYear[1])) * 100;
-    }
+    if (shortYear) return (2000 + Number(shortYear[1])) * 100;
     return 0;
   }
 
@@ -1347,7 +1567,6 @@
     if (prefix === 'EB' || prefix === 'PRB' || /^(EB|PRB)\d+/.test(idUpper)) return 'EXTRA';
     if (prefix === 'ST' || /^ST\d+/.test(idUpper)) return 'ST';
     if (prefix === 'P' || /^P-\d+/.test(idUpper) || idUpper === 'PROMO') return 'PROMO';
-
     if (isProductOrBoxText(combinedUpper)) return 'LIMITED_PRODUCT';
 
     if (sampleCardNos && sampleCardNos.size > 0) {
@@ -1369,15 +1588,8 @@
 
   function classifyGetInfoCategory(info) {
     const upper = (info || '').toUpperCase();
-
-    if (/規則和判定變更|規則變更|印刷錯誤|錯誤印刷|錯印|誤植|勘誤|ERRATA/.test(upper)) {
-      return 'ERRATA_RULE';
-    }
-
-    if (/發售特典|購買特典/.test(upper)) {
-      return 'EVENT_ACTIVITY';
-    }
-
+    if (/規則和判定變更|規則變更|印刷錯誤|錯誤印刷|錯印|誤植|勘誤|ERRATA/.test(upper)) return 'ERRATA_RULE';
+    if (/發售特典|購買特典/.test(upper)) return 'EVENT_ACTIVITY';
     const codeMatch = upper.match(/(?:^|[^A-Z])(OP|EB|PRB|ST)[-\s]?(\d+)(?:[^0-9]|$)/);
     if (codeMatch) {
       const prefix = codeMatch[1];
@@ -1385,23 +1597,10 @@
       if (prefix === 'EB' || prefix === 'PRB') return 'PACK_EXTRA';
       if (prefix === 'ST') return 'PACK_ST';
     }
-
-    if (/特規大獎賽|旗艦戰|旗艦賽/.test(upper)) {
-      return 'SPECIAL_FLAGSHIP';
-    }
-
-    if (/錦標賽|BANDAI\s*CARD\s*GAMES\s*FEST|\bBCF\b|GRAND\s*ASIA\s*OPEN|\bGAO\b/.test(upper)) {
-      return 'TOURNAMENT_BCF_GAO';
-    }
-
-    if (/交流會|交流賽|常規賽/.test(upper)) {
-      return 'EXCHANGE_STANDARD';
-    }
-
-    if (/官方遊戲墊板|套裝|寶藏箱/.test(upper) || isProductOrBoxText(upper) || /\bSET\b|\bBOX\b|\bPACK\b/.test(upper)) {
-      return 'PRODUCT_BOX';
-    }
-
+    if (/特規大獎賽|旗艦戰|旗艦賽/.test(upper)) return 'SPECIAL_FLAGSHIP';
+    if (/錦標賽|BANDAI\s*CARD\s*GAMES\s*FEST|\bBCF\b|GRAND\s*ASIA\s*OPEN|\bGAO\b/.test(upper)) return 'TOURNAMENT_BCF_GAO';
+    if (/交流會|交流賽|常規賽/.test(upper)) return 'EXCHANGE_STANDARD';
+    if (/官方遊戲墊板|套裝|寶藏箱/.test(upper) || isProductOrBoxText(upper) || /\bSET\b|\bBOX\b|\bPACK\b/.test(upper)) return 'PRODUCT_BOX';
     return 'EVENT_ACTIVITY';
   }
 
@@ -1424,11 +1623,7 @@
       if (c.type) types.add(c.type);
       if (c.rarity) rarities.add(c.rarity);
       if (c.block && c.block !== '-') blocks.add(c.block);
-
-      if (c.get_info && c.get_info !== '-') {
-        allGetInfos.add(c.get_info);
-      }
-
+      if (c.get_info && c.get_info !== '-') allGetInfos.add(c.get_info);
       c._keywords.forEach((k) => keywords.add(k));
       c._features.forEach((f) => features.add(f));
     });
@@ -1461,9 +1656,7 @@
       grp.items.sort((a, b) =>
         extractSeriesSortKey(`${a[0]} ${a[1]}`).localeCompare(extractSeriesSortKey(`${b[0]} ${b[1]}`), undefined, { numeric: true })
       );
-      const opts = grp.items
-        .map(([val, label]) => `<option value="${val.replace(/"/g, '&quot;')}">${label}</option>`)
-        .join('');
+      const opts = grp.items.map(([val, label]) => `<option value="${val.replace(/"/g, '&quot;')}">${label}</option>`).join('');
       seriesHtml += `<optgroup label="${grp.label}">${opts}</optgroup>`;
     }
     seriesSel.innerHTML = seriesHtml;
@@ -1499,11 +1692,8 @@
     let getInfoHtml = getInfoFirstOpt;
     for (const grp of Object.values(getInfoGroups)) {
       if (grp.items.length === 0) continue;
-
       if (grp.isSeriesGroup) {
-        grp.items.sort((a, b) =>
-          a.seriesSortKey.localeCompare(b.seriesSortKey, undefined, { numeric: true })
-        );
+        grp.items.sort((a, b) => a.seriesSortKey.localeCompare(b.seriesSortKey, undefined, { numeric: true }));
       } else {
         grp.items.sort((a, b) => {
           if (a.dateScore !== b.dateScore) {
@@ -1514,10 +1704,7 @@
           return a.label.localeCompare(b.label, 'zh-Hant', { numeric: true });
         });
       }
-
-      const opts = grp.items
-        .map((it) => `<option value="${it.val.replace(/"/g, '&quot;')}">${it.label}</option>`)
-        .join('');
+      const opts = grp.items.map((it) => `<option value="${it.val.replace(/"/g, '&quot;')}">${it.label}</option>`).join('');
       getInfoHtml += `<optgroup label="${grp.label}">${opts}</optgroup>`;
     }
     getInfoSel.innerHTML = getInfoHtml;
@@ -1532,24 +1719,19 @@
 
   function matchCardColors(card) {
     const cardColors = card._colors;
-    const isMulti = card._isMulticolor;
+    const isDual = cardColors.length === 2 || card._isMulticolor;
 
-    if (multicolorOnly && selectedColors.length === 0) {
-      return isMulti;
-    }
-    if (multicolorOnly && selectedColors.length === 1) {
-      return isMulti && cardColors.includes(selectedColors[0]);
-    }
-    if (multicolorOnly && selectedColors.length >= 2) {
-      const [c1, c2] = selectedColors;
+    if (dualColorMode) {
+      if (selectedColors.length === 0) return cardColors.length === 2 || isDual;
+      if (selectedColors.length === 1) return cardColors.length === 2 && cardColors.includes(selectedColors[0]);
+      const [c1, c2] = selectedColors.slice(0, DUAL_COLOR_LIMIT);
       return cardColors.length === 2 && cardColors.includes(c1) && cardColors.includes(c2);
     }
-    if (!multicolorOnly && selectedColors.length === 1) {
-      return cardColors.includes(selectedColors[0]);
+
+    if (selectedColors.length > 0) {
+      return selectedColors.every((col) => cardColors.includes(col));
     }
-    if (!multicolorOnly && selectedColors.length >= 2) {
-      return selectedColors.some((col) => cardColors.includes(col));
-    }
+
     return true;
   }
 
@@ -1584,7 +1766,6 @@
       if (keyword && !c._keywords.includes(keyword)) return false;
       if (feature && !c._features.includes(feature)) return false;
       if (block && c.block !== block) return false;
-
       if (!matchCardColors(c)) return false;
 
       if (costMin !== null && c._costNum < costMin) return false;
@@ -1601,8 +1782,6 @@
     currentPage = 1;
     renderCards();
   }
-
-  /* ==================== 緊湊牌組分享編碼與解析器（網址與 QR Code 共用） ==================== */
 
   function encodeDeckCompact() {
     const name = (document.getElementById('deckNameInput').value.trim() || 'OPTCG牌組').slice(0, 24);
@@ -1741,8 +1920,6 @@
     };
   }
 
-  /* ==================== 手機/平板抽屜與篩選展開控制 ==================== */
-
   const deckSidebar = document.getElementById('deckSidebar');
   document.getElementById('openDrawerBtn').addEventListener('click', () => {
     deckSidebar.classList.add('open');
@@ -1766,8 +1943,6 @@
     document.getElementById('mobileSearchInput').value = e.target.value;
     applyFilters();
   });
-
-  /* ==================== 多套牌組存檔核心邏輯 ==================== */
 
   function syncCurrentToStore() {
     const active = deckStore.decks[deckStore.activeId];
@@ -1908,8 +2083,6 @@
     URL.revokeObjectURL(url);
     showToast('已匯出全部牌組備份檔！');
   });
-
-  /* ==================== 組牌加減卡邏輯 ==================== */
 
   function getCardNoTotalQty(cardNo) {
     let sum = 0;
@@ -2076,12 +2249,13 @@
       .map(({ card, qty }) => {
         const isInvalid = deckLeader && !card._colors.every((col) => deckLeader._colors.includes(col));
         const imgSrc = getCardImageSrc(card);
+        const costText = formatCostDisplay(card);
         return `
           <div class="deck-row ${isInvalid ? 'invalid-color' : ''}">
             <img src="${imgSrc}" onclick="openCardModalByUid('${card.uid}')" />
             <div class="deck-row-info" onclick="openCardModalByUid('${card.uid}')">
               <div class="deck-row-name">${card.name}</div>
-              <div class="deck-row-sub">${card.uid} · 費${card.cost_or_life} · ${card.color}</div>
+              <div class="deck-row-sub">${card.uid} · 費${costText} · ${card.color}</div>
             </div>
             <div class="deck-row-ctrl">
               <button class="btn btn-secondary btn-sm" onclick="removeCardFromDeck('${card.uid}')">-</button>
@@ -2150,7 +2324,7 @@
     window.scrollTo({ top: Math.max(0, gridTop), behavior: 'smooth' });
   }
 
-  /* ==================== 起手抽牌模擬器 (Mulligan) ==================== */
+  /* ==================== 起手抽牌模擬器（單次調度 + 生命區扣牌 + 再抽一 + 收合懸浮） ==================== */
 
   function shuffleArray(arr) {
     const copy = [...arr];
@@ -2161,7 +2335,7 @@
     return copy;
   }
 
-  function buildSimPool() {
+  function buildFullDeckPool() {
     const pool = [];
     for (const { card, qty } of deckEntries.values()) {
       for (let i = 0; i < qty; i++) pool.push(card);
@@ -2169,31 +2343,160 @@
     return pool;
   }
 
-  function drawOpeningHand(isMulligan = false) {
-    const rawPool = buildSimPool();
+  function getLeaderLifeCount() {
+    if (!deckLeader) return 0;
+    const life = parseZeroDefaultInt(deckLeader.cost_or_life);
+    return Math.max(0, life);
+  }
+
+  function syncSimOverlayVisibility() {
+    const modalEl = document.getElementById('mulliganModal');
+    const barEl = document.getElementById('simCollapsedBar');
+
+    if (!simActiveSession) {
+      modalEl.classList.remove('active');
+      barEl.classList.remove('active');
+      return;
+    }
+
+    if (simCollapsed) {
+      modalEl.classList.remove('active');
+      barEl.classList.add('active');
+      document.getElementById('simCollapsedSummary').textContent =
+        `🎲 抽牌模擬已收合 · 手牌 ${simHand.length} 張 · 生命 ${simLifeZone.length} · 牌庫 ${simDeckPool.length} 張`;
+    } else {
+      barEl.classList.remove('active');
+      modalEl.classList.add('active');
+    }
+  }
+
+  function closeSimSession() {
+    simActiveSession = false;
+    simCollapsed = false;
+    syncSimOverlayVisibility();
+  }
+
+  function setupMatchOpening({ isMulligan = false, silentToast = false } = {}) {
+    const rawPool = buildFullDeckPool();
+    const lifeTarget = getLeaderLifeCount();
+
     if (rawPool.length < 5) {
       showToast('主牌組至少需 5 張才能模擬！', true);
       return false;
     }
-    mulliganTimes = isMulligan ? mulliganTimes + 1 : 1;
-    simDeckPool = shuffleArray(rawPool);
-    simHand = simDeckPool.splice(0, 5);
-    renderMulliganHand();
+
+    if (rawPool.length < 5 + lifeTarget) {
+      showToast(`牌組張數不足（需至少 ${5 + lifeTarget} 張以支付 5 張起手與 ${lifeTarget} 張生命區）！`, true);
+      return false;
+    }
+
+    if (!isMulligan) {
+      mulliganUsed = false;
+      drawTurnCount = 0;
+    } else {
+      mulliganUsed = true;
+      drawTurnCount = 0;
+    }
+
+    const shuffled = shuffleArray(rawPool);
+    simHand = shuffled.splice(0, 5);
+    simLifeZone = shuffled.splice(0, lifeTarget);
+    simDeckPool = shuffled;
+
+    renderSimulatorView();
+    if (!silentToast && isMulligan) {
+      showToast(`已完成唯一一次調度：重抽 5 張並配置 ${simLifeZone.length} 張生命區`);
+    }
     return true;
   }
 
-  function renderMulliganHand() {
-    document.getElementById('mulliganCountBadge').textContent =
-      mulliganTimes === 1 ? '第 1 次起手（未重抽）' : `重抽後第 ${mulliganTimes} 次起手`;
+  function formatEffectHtml(txt) {
+    return (txt || '-').replace(/(【[^】]+】)/g, '<span class="kw-highlight">$1</span>');
+  }
+
+  function renderSimLeaderSection() {
+    const box = document.getElementById('simLeaderCard');
+    if (!deckLeader) {
+      box.innerHTML = `
+        <div class="sim-leader-meta">
+          <div class="sim-leader-title">尚未指定領航卡（生命區預設 0 張）</div>
+          <div class="sim-leader-sub">若要測試實際生命區張數與領航卡配合度，建議先在牌組區指定 1 張 LEADER。</div>
+        </div>
+      `;
+      return;
+    }
+
+    const imgSrc = getCardImageSrc(deckLeader);
+    const triggerPart = deckLeader.trigger && deckLeader.trigger !== '-'
+      ? `<div style="margin-top:6px;color:#fde047;"><strong>觸發：</strong>${formatEffectHtml(deckLeader.trigger)}</div>`
+      : '';
+
+    box.innerHTML = `
+      ${imgSrc ? `<img src="${imgSrc}" alt="${deckLeader.name}" style="cursor:pointer;" onclick="openCardModalByUid('${deckLeader.uid}')" />` : ''}
+      <div class="sim-leader-meta">
+        <div class="sim-leader-title" style="cursor:pointer;" onclick="openCardModalByUid('${deckLeader.uid}')">${deckLeader.name}（${deckLeader.uid}）</div>
+        <div class="sim-leader-sub">${deckLeader.color} · 生命值：${deckLeader.cost_or_life} · 力量：${deckLeader.power} · 特徵：${deckLeader.feature || '-'}</div>
+        <div class="sim-leader-effect">${formatEffectHtml(deckLeader.effect)}${triggerPart}</div>
+      </div>
+    `;
+  }
+
+  function renderLifeZoneSection() {
+    const countText = document.getElementById('lifeZoneCountText');
+    const ruleHint = document.getElementById('lifeZoneRuleHint');
+    const grid = document.getElementById('lifeZoneCardsGrid');
+
+    countText.textContent = `${simLifeZone.length} 張`;
+    ruleHint.textContent = deckLeader
+      ? `（領航卡生命 ${getLeaderLifeCount()}）`
+      : '（未指定領航卡）';
+
+    if (simLifeZone.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1/-1;font-size:0.78rem;color:var(--muted);padding:6px 0;">目前生命區沒有卡片。</div>`;
+      return;
+    }
+
+    grid.innerHTML = simLifeZone
+      .map((c, idx) => {
+        const imgSrc = getCardImageSrc(c);
+        return `
+          <div class="life-mini-card" onclick="openCardModalByUid('${c.uid}')" style="cursor:pointer;" title="${c.name} (${c.uid})">
+            <img src="${imgSrc}" alt="${c.name}" />
+            <div class="life-mini-cap">#${idx + 1} ${c.name}</div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function renderSimulatorView() {
+    renderSimLeaderSection();
+    renderLifeZoneSection();
+
+    const badge = document.getElementById('mulliganCountBadge');
+    if (!mulliganUsed) {
+      badge.textContent = drawTurnCount > 0 ? `未調度 · 已抽回合牌 +${drawTurnCount}` : '初始起手（調度次數：剩餘 1 次）';
+    } else {
+      badge.textContent = drawTurnCount > 0 ? `已使用調度 · 已抽回合牌 +${drawTurnCount}` : '已使用調度（本局不可再調度）';
+    }
+
+    const doMulliganBtn = document.getElementById('doMulliganBtn');
+    doMulliganBtn.disabled = mulliganUsed;
+    doMulliganBtn.textContent = mulliganUsed ? '已使用調度 (0/1)' : '調度重抽 (剩餘 1 次)';
 
     const handGrid = document.getElementById('mulliganHandGrid');
     handGrid.innerHTML = simHand
       .map((c) => {
         const imgSrc = getCardImageSrc(c);
+        const costText = formatCostDisplay(c);
+        const counterText = formatCounterDisplay(c);
         return `
-          <div class="hand-card">
+          <div class="hand-card" onclick="openCardModalByUid('${c.uid}')" style="cursor:pointer;" title="點擊查看卡片詳情">
             <img src="${imgSrc}" alt="${c.name}" />
-            <div class="cap">費 ${c.cost_or_life} · 反擊 ${c.counter}</div>
+            <div class="cap">
+              <div class="cap-name">${c.name}</div>
+              <div>費 ${costText} · ${counterText}</div>
+            </div>
           </div>
         `;
       })
@@ -2204,32 +2507,89 @@
     const hasSearch = simHand.some((c) => (c.effect || '').includes('加入手牌'));
 
     document.getElementById('mulliganStats').innerHTML = `
-      <span>手牌：<strong>${simHand.length} 張</strong>（剩 ${simDeckPool.length} 張）</span>
+      <span>手牌：<strong>${simHand.length} 張</strong></span>
+      <span>生命區：<strong>${simLifeZone.length} 張</strong></span>
+      <span>牌庫剩餘：<strong>${simDeckPool.length} 張</strong></span>
       <span>1~3 費低費：<strong>${playableEarly} 張</strong></span>
-      <span>總反擊盾值：<strong>+${totalCounter}</strong></span>
+      <span>手牌反擊總值：<strong>${totalCounter > 0 ? `+${totalCounter}` : '無反擊值'}</strong></span>
       <span>檢索手段：<strong>${hasSearch ? '有' : '無'}</strong></span>
     `;
+
+    if (simActiveSession && simCollapsed) {
+      document.getElementById('simCollapsedSummary').textContent =
+        `🎲 抽牌模擬已收合 · 手牌 ${simHand.length} 張 · 生命 ${simLifeZone.length} · 牌庫 ${simDeckPool.length} 張`;
+    }
   }
 
+  document.getElementById('toggleLifeZoneBtn').addEventListener('click', () => {
+    const panel = document.getElementById('lifeZonePanel');
+    const btn = document.getElementById('toggleLifeZoneBtn');
+    const isOpen = panel.classList.toggle('open');
+    btn.textContent = isOpen ? '收合生命區內容 ▲' : '展開生命區內容 ▼';
+  });
+
   document.getElementById('openMulliganBtn').addEventListener('click', () => {
-    if (drawOpeningHand(false)) {
-      document.getElementById('mulliganModal').classList.add('active');
+    if (setupMatchOpening({ isMulligan: false, silentToast: true })) {
+      document.getElementById('lifeZonePanel').classList.remove('open');
+      document.getElementById('toggleLifeZoneBtn').textContent = '展開生命區內容 ▼';
+      simActiveSession = true;
+      simCollapsed = false;
+      syncSimOverlayVisibility();
     }
   });
-  document.getElementById('doMulliganBtn').addEventListener('click', () => drawOpeningHand(true));
+
+  document.getElementById('collapseSimBtn').addEventListener('click', () => {
+    if (!simActiveSession) return;
+    simCollapsed = true;
+    syncSimOverlayVisibility();
+  });
+
+  document.getElementById('expandSimBtn').addEventListener('click', () => {
+    if (!simActiveSession) return;
+    simCollapsed = false;
+    syncSimOverlayVisibility();
+  });
+
+  document.getElementById('exitSimFromBarBtn').addEventListener('click', () => {
+    closeSimSession();
+  });
+
+  document.getElementById('doMulliganBtn').addEventListener('click', () => {
+    if (mulliganUsed) {
+      showToast('每局比賽只能調度（Mulligan）一次！', true);
+      return;
+    }
+    setupMatchOpening({ isMulligan: true, silentToast: false });
+  });
+
+  document.getElementById('fullResetSimBtn').addEventListener('click', () => {
+    if (setupMatchOpening({ isMulligan: false, silentToast: true })) {
+      showToast('已完全重置並重新起手（調度次數已恢復為 1 次）');
+    }
+  });
+
   document.getElementById('drawNextCardBtn').addEventListener('click', () => {
+    const expectedLife = getLeaderLifeCount();
+    if (simLifeZone.length < expectedLife) {
+      const need = expectedLife - simLifeZone.length;
+      const take = simDeckPool.splice(0, Math.min(need, simDeckPool.length));
+      simLifeZone.push(...take);
+    }
+
     if (simDeckPool.length === 0) {
       showToast('牌庫已經抽乾了！', true);
       return;
     }
     simHand.push(simDeckPool.shift());
-    renderMulliganHand();
+    drawTurnCount += 1;
+    renderSimulatorView();
   });
+
   document.getElementById('closeMulligan').addEventListener('click', () => {
-    document.getElementById('mulliganModal').classList.remove('active');
+    closeSimSession();
   });
   document.getElementById('mulliganModal').addEventListener('click', (e) => {
-    if (e.target.id === 'mulliganModal') e.target.classList.remove('active');
+    if (e.target.id === 'mulliganModal') closeSimSession();
   });
 
   /* ==================== 詳情彈窗、分享連結與匯出工具 ==================== */
@@ -2248,19 +2608,18 @@
     document.getElementById('modalCost').textContent = card.cost_or_life;
     document.getElementById('modalAttr').textContent = card.attribute;
     document.getElementById('modalPower').textContent = card.power;
-    document.getElementById('modalCounter').textContent = card.counter;
+    document.getElementById('modalCounter').textContent = formatCounterDisplay(card);
     document.getElementById('modalFeature').textContent = card.feature;
     document.getElementById('modalBlock').textContent = card.block;
     document.getElementById('modalSeries').textContent = card.series_title || '-';
     document.getElementById('modalGetInfo').textContent = card.get_info || '-';
 
-    const formatEffect = (txt) => (txt || '-').replace(/(【[^】]+】)/g, '<span class="kw-highlight">$1</span>');
-    document.getElementById('modalEffect').innerHTML = formatEffect(card.effect);
+    document.getElementById('modalEffect').innerHTML = formatEffectHtml(card.effect);
 
     const trigBox = document.getElementById('modalTrigger');
     if (card.trigger && card.trigger !== '-') {
       trigBox.style.display = 'block';
-      trigBox.innerHTML = formatEffect(card.trigger);
+      trigBox.innerHTML = formatEffectHtml(card.trigger);
     } else {
       trigBox.style.display = 'none';
     }
@@ -2633,23 +2992,26 @@
     if (e.target.id === 'imgPreviewModal') e.target.classList.remove('active');
   });
 
-  // 顏色下拉選擇與多色勾選事件
   document.getElementById('colorPickerSelect').addEventListener('change', (e) => {
     const val = e.target.value;
     if (val) {
       addSelectedColor(val);
-    } else if (selectedColors.length >= MAX_SELECTED_COLORS) {
-      showToast('已選滿 2 種顏色，請先按 × 刪除其中一色才能更換！', true);
+    } else if (dualColorMode && selectedColors.length >= DUAL_COLOR_LIMIT) {
+      showToast('雙色模式已選滿 2 種顏色，請先按 × 刪除其中一色才能更換！', true);
       renderColorSelectorUI();
     }
   });
 
   document.getElementById('multicolorOnlyFilter').addEventListener('change', (e) => {
-    multicolorOnly = e.target.checked;
+    dualColorMode = e.target.checked;
+    if (dualColorMode && selectedColors.length > DUAL_COLOR_LIMIT) {
+      selectedColors = selectedColors.slice(0, DUAL_COLOR_LIMIT);
+      showToast('雙色模式最多只能選 2 種顏色，已保留前 2 色');
+    }
+    renderColorSelectorUI();
     applyFilters();
   });
 
-  // 互斥連動：選取「卡包系列」時自動清空「獲取方式」，反之亦然
   const seriesFilterEl = document.getElementById('seriesFilter');
   const getInfoFilterEl = document.getElementById('getInfoFilter');
 
@@ -2669,7 +3031,6 @@
     applyFilters();
   });
 
-  // 其他篩選條件與每頁顯示張數監聽
   document.querySelectorAll('.filter-panel select:not(#seriesFilter):not(#getInfoFilter):not(#colorPickerSelect), #hideParallel').forEach((el) => {
     el.addEventListener('input', applyFilters);
     el.addEventListener('change', applyFilters);
