@@ -698,6 +698,76 @@
       border: 1px solid var(--border);
     }
     .kw-highlight { color: #fbbf24; font-weight: 700; }
+    /* 卡片判例緊湊排版：收合不撐大空白，官方 QA 頁收進展開內容內 */
+    .qa-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      height: auto;
+      min-height: 0;
+      padding: 8px 10px;
+      margin-top: 8px !important;
+      border-color: #38bdf8 !important;
+      white-space: normal;
+    }
+    .qa-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-height: 24px;
+    }
+    .qa-title {
+      color: #38bdf8;
+      font-size: 0.86rem;
+    }
+    .qa-body {
+      margin-top: 2px;
+    }
+    .qa-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .qa-item {
+      padding: 7px 9px;
+      background: rgba(30, 41, 59, 0.75);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .qa-item-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+      flex-wrap: wrap;
+    }
+    .qa-q {
+      color: #f8fafc;
+    }
+    .qa-a {
+      color: #cbd5e1;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.25);
+    }
+    .qa-empty {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .qa-footer-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 7px;
+      font-size: 0.76rem;
+      color: #38bdf8;
+      text-decoration: underline;
+    }
+
 
     /* ==================== 卡片詳情彈窗：電腦版（單欄逐列對齊） ==================== */
     .detail-grid {
@@ -1053,7 +1123,8 @@
   </h1>
   <div class="file-loader">
     <span id="loadStatus">正在同步最新版本卡表...</span>
-    <button class="btn btn-secondary btn-sm" id="reloadLatestBtn" title="強制重新抓取 GitHub 最新卡表">同步卡表</button>
+    <button class="btn btn-secondary btn-sm" id="reloadLatestBtn" title="強制重新抓取最新卡表">同步卡表</button>
+    <button class="btn btn-secondary btn-sm" id="reloadQaBtn" title="重新載入最新官方卡牌判例 qa.json">同步判例</button>
     <button class="btn btn-secondary btn-sm" id="forceRefreshBtn" title="清除快取並重新載入最新網頁程式">強制重整</button>
     <label class="btn btn-sm" for="jsonFileInput">載入 JSON</label>
     <input type="file" id="jsonFileInput" accept=".json" style="display:none" />
@@ -1064,14 +1135,14 @@
   <!-- 左側：篩選與卡池 -->
   <section class="pool-section" id="poolSection">
     <div class="mobile-filter-bar">
-      <input type="text" id="mobileSearchInput" placeholder="搜尋卡名 / 編號 / 效果..." style="flex:1;" />
+      <input type="text" id="mobileSearchInput" placeholder="搜尋卡名 / 編號 / 效果 / 判例..." style="flex:1;" />
       <button class="btn btn-secondary" id="toggleFilterBtn">篩選條件 ▼</button>
     </div>
 
     <div class="filter-panel" id="filterPanel">
       <div class="filter-group fg-search desktop-search-group">
-        <label>文字搜尋（卡名 / 編號 / 效果 / 特徵，空格分隔多關鍵字）</label>
-        <input type="text" id="searchInput" placeholder="例如：魯夫 速攻、OP18-001、抽2張卡片..." />
+        <label>文字搜尋（卡名 / 編號 / 效果 / 特徵 / 判例，空格分隔多關鍵字）</label>
+        <input type="text" id="searchInput" placeholder="例如：魯夫 速攻、OP18-001、抽2張卡片、Q123..." />
       </div>
 
       <div class="filter-group fg-series">
@@ -1368,6 +1439,13 @@
         </table>
         <div class="effect-box" id="modalEffect"></div>
         <div class="effect-box" id="modalTrigger" style="display:none;border-color:#eab308;"></div>
+        <div class="effect-box qa-box" id="modalQaBox" style="display:none;">
+          <div class="qa-header">
+            <strong id="modalQaTitle" class="qa-title">官方卡牌判例 (0)</strong>
+            <button type="button" class="btn btn-secondary btn-sm qa-toggle-btn" id="toggleModalQaBtn">查看判例 ▼</button>
+          </div>
+          <div id="modalQaList" class="qa-body" style="display:none;"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1504,6 +1582,10 @@
   let deckEntries = new Map();
   let currentModalCard = null;
 
+  let qaExactMap = new Map();
+  let qaBaseMap = new Map();
+  let qaLoaded = false;
+
   let simDeckPool = [];
   let simLifeZone = [];
   let simHand = [];
@@ -1570,6 +1652,174 @@
     t._timer = setTimeout(() => t.classList.remove('show'), 2400);
   }
 
+  function normalizeCardCodeJs(code) {
+    return String(code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/^(OP|EB|PRB|ST|P)[-_]?(\d+)[-_]?(\d+)/, '$1$2-$3');
+  }
+
+  function stripVariantSuffixJs(code) {
+    return normalizeCardCodeJs(code).replace(/(?:_P\d+|_R\d+|_ALT|_PARALLEL)$/i, '');
+  }
+
+  function pushQaToMap(map, key, item) {
+    if (!key) return;
+    if (!map.has(key)) map.set(key, []);
+    const arr = map.get(key);
+    const dedupKey = `${item.id || ''}|${item.hash || ''}|${item.q || ''}`;
+    if (!arr.some((x) => `${x.id || ''}|${x.hash || ''}|${x.q || ''}` === dedupKey)) {
+      arr.push(item);
+    }
+  }
+
+  function enrichCardsWithQaSearchBlob() {
+    if (!allCards.length) return;
+    allCards.forEach((c) => {
+      const qaList = findQaForCard(c);
+      const qaText = qaList
+        .map((qItem) => `${qItem.id || ''} ${qItem.q || ''} ${qItem.a || ''}`)
+        .join(' ')
+        .toLowerCase();
+      c._searchBlob = `${c._baseSearchBlob || ''} ${qaText}`.trim();
+    });
+  }
+
+  function buildQaIndexes(qaData) {
+    qaExactMap.clear();
+    qaBaseMap.clear();
+
+    const items = Array.isArray(qaData) ? qaData : (qaData && qaData.items) || [];
+    items.forEach((item) => {
+      const rawCodes = Array.isArray(item.card_nos) && item.card_nos.length > 0
+        ? item.card_nos
+        : [item.card_no];
+
+      rawCodes.forEach((rawCode) => {
+        const exact = normalizeCardCodeJs(rawCode);
+        const base = stripVariantSuffixJs(exact);
+        pushQaToMap(qaExactMap, exact, item);
+        pushQaToMap(qaBaseMap, base, item);
+      });
+    });
+
+    qaLoaded = true;
+    enrichCardsWithQaSearchBlob();
+  }
+
+  async function ensureQaLoaded(qaUrl = './qa.json', forceReload = false) {
+    if (qaLoaded && !forceReload) return;
+    try {
+      const res = await fetch(`${qaUrl}?v=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      buildQaIndexes(data);
+      return data;
+    } catch (err) {
+      console.warn('載入 qa.json 失敗：', err);
+      return null;
+    }
+  }
+
+  function findQaForCard(card) {
+    if (!card) return [];
+    const candidates = [card.card_no, card.uid].filter(Boolean);
+    for (const raw of candidates) {
+      const exact = normalizeCardCodeJs(raw);
+      if (qaExactMap.has(exact) && qaExactMap.get(exact).length > 0) {
+        return qaExactMap.get(exact);
+      }
+      const base = stripVariantSuffixJs(exact);
+      if (qaBaseMap.has(base) && qaBaseMap.get(base).length > 0) {
+        return qaBaseMap.get(base);
+      }
+    }
+    return [];
+  }
+
+  function escapeHtmlBasic(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderQaText(str) {
+    const safe = escapeHtmlBasic(str).replace(/\n/g, '<br>');
+    return typeof formatEffectHtml === 'function' ? formatEffectHtml(safe) : safe;
+  }
+
+  function buildQaBodyHtml(list, card) {
+    const defaultUrl = (list[0] && list[0].url)
+      ? list[0].url
+      : 'https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa';
+
+    const itemsHtml = list.length === 0
+      ? `<div class="qa-empty">目前尚無此卡號（${escapeHtmlBasic(card.card_no || card.uid)}）的收錄判例。</div>`
+      : `<div class="qa-list">${list
+          .map((qa, idx) => {
+            const qaUrl = qa.url || defaultUrl;
+            const updatedTag = qa.updated_at
+              ? `<span style="color:var(--muted);font-size:0.72rem;margin-left:6px;">更新：${escapeHtmlBasic(qa.updated_at)}</span>`
+              : '';
+            return `
+              <div class="qa-item">
+                <div class="qa-item-meta">
+                  <div>
+                    <span style="color:#fbbf24;font-weight:700;">${escapeHtmlBasic(qa.id || `判例 #${idx + 1}`)}</span>
+                    ${updatedTag}
+                  </div>
+                  <a href="${escapeHtmlBasic(qaUrl)}" target="_blank" rel="noopener" style="font-size:0.74rem;color:#38bdf8;">原文連結 ↗</a>
+                </div>
+                <div class="qa-q"><strong>Q：</strong>${renderQaText(qa.q)}</div>
+                <div class="qa-a"><strong>A：</strong>${renderQaText(qa.a)}</div>
+              </div>
+            `;
+          })
+          .join('')}</div>`;
+
+    const footerLinkHtml = `
+      <a class="qa-footer-link" href="${escapeHtmlBasic(defaultUrl)}" target="_blank" rel="noopener noreferrer">
+        官方 QA 頁 ↗
+      </a>
+    `;
+
+    return `${itemsHtml}${footerLinkHtml}`;
+  }
+
+  async function renderCardQaInModal(card) {
+    const qaBox = document.getElementById('modalQaBox');
+    const qaTitleEl = document.getElementById('modalQaTitle');
+    const qaListEl = document.getElementById('modalQaList');
+    const toggleBtn = document.getElementById('toggleModalQaBtn');
+
+    if (!qaBox || !card || (!card.card_no && !card.uid)) {
+      if (qaBox) qaBox.style.display = 'none';
+      return;
+    }
+
+    qaBox.style.display = 'flex';
+    qaListEl.style.display = 'none';
+    toggleBtn.textContent = '查看判例 ▼';
+    toggleBtn.style.display = 'inline-block';
+    qaTitleEl.textContent = '官方卡牌判例 (查詢中...)';
+
+    await ensureQaLoaded('./qa.json', false);
+
+    if (!currentModalCard || currentModalCard.uid !== card.uid) return;
+
+    const list = findQaForCard(card);
+    qaTitleEl.textContent = `官方卡牌判例 (${list.length})`;
+    qaListEl.innerHTML = buildQaBodyHtml(list, card);
+
+    toggleBtn.onclick = () => {
+      const isOpen = qaListEl.style.display === 'block';
+      qaListEl.style.display = isOpen ? 'none' : 'block';
+      toggleBtn.textContent = isOpen ? '查看判例 ▼' : '收合判例 ▲';
+    };
+  }
+
   function normalizeCards(rawCards) {
     cardByUid.clear();
     return rawCards.map((c) => {
@@ -1587,6 +1837,8 @@
         .map((x) => x.trim())
         .filter(Boolean);
 
+      const baseSearchBlob = `${c.uid} ${c.card_no} ${c.name} ${c.feature} ${c.effect} ${c.trigger} ${cleanGetInfo} ${cleanBlock}`.toLowerCase();
+
       const norm = {
         ...c,
         series_title: cleanSeriesTitle,
@@ -1600,7 +1852,8 @@
         _powerNum: parseZeroDefaultInt(c.power),
         _counterNum: parseZeroDefaultInt(c.counter),
         _isParallel: c.uid.includes('_p'),
-        _searchBlob: `${c.uid} ${c.card_no} ${c.name} ${c.feature} ${c.effect} ${c.trigger} ${cleanGetInfo} ${cleanBlock}`.toLowerCase(),
+        _baseSearchBlob: baseSearchBlob,
+        _searchBlob: baseSearchBlob,
       };
       cardByUid.set(norm.uid, norm);
       return norm;
@@ -2813,6 +3066,7 @@
     document.getElementById('modalAddBtn').textContent =
       card.type === 'LEADER' ? '設為領航卡' : '+ 加入牌組';
     document.getElementById('detailModal').classList.add('active');
+    renderCardQaInModal(card);
   };
 
   document.getElementById('copyTextBtn').addEventListener('click', async () => {
@@ -3285,13 +3539,20 @@
   });
   document.getElementById('closeModal').addEventListener('click', () => {
     document.getElementById('detailModal').classList.remove('active');
+    currentModalCard = null;
   });
   document.getElementById('detailModal').addEventListener('click', (e) => {
-    if (e.target.id === 'detailModal') e.target.classList.remove('active');
+    if (e.target.id === 'detailModal') {
+      document.getElementById('detailModal').classList.remove('active');
+      currentModalCard = null;
+    }
   });
 
   function initData(rawData, sourceLabel) {
     allCards = normalizeCards(rawData);
+    if (qaLoaded) {
+      enrichCardsWithQaSearchBlob();
+    }
     populateDropdowns(allCards);
     renderColorSelectorUI();
     initMultiDeckStorage();
@@ -3330,6 +3591,20 @@
     loadLatestCardsFromGitHub(true);
   });
 
+  document.getElementById('reloadQaBtn').addEventListener('click', async () => {
+    const data = await ensureQaLoaded('./qa.json', true);
+    if (data) {
+      const count = Array.isArray(data) ? data.length : (data.items ? data.items.length : 0);
+      applyFilters();
+      if (currentModalCard) {
+        renderCardQaInModal(currentModalCard);
+      }
+      showToast(`已同步最新判例（共 ${count} 筆）！`);
+    } else {
+      showToast('讀取 qa.json 失敗，請確認檔案是否存在', true);
+    }
+  });
+
   document.getElementById('jsonFileInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -3366,6 +3641,9 @@
 
   refreshRangeSelects([], true);
   renderColorSelectorUI();
+  ensureQaLoaded('./qa.json', false).then(() => {
+    if (allCards.length > 0) applyFilters();
+  });
   loadLatestCardsFromGitHub(false);
 </script>
 </body>
