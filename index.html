@@ -1638,7 +1638,6 @@
 
   function getCardImageSrc(card) {
     if (!card) return '';
-    if (card.local_image) return card.local_image;
     if (!card.image_url) return '';
     return `https://wsrv.nl/?url=${encodeURIComponent(card.image_url)}&output=webp&q=85`;
   }
