@@ -1,0 +1,65 @@
+name: Update OPTCG Cards & QA
+
+on:
+  schedule:
+    # 每天 UTC 18:00（台灣時間隔天 02:00）自動更新
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "更新範圍 (all / cards / qa)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - cards
+          - qa
+      max_series:
+        description: "最多抓取系列數（0 = 全部）"
+        required: false
+        default: "0"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  scrape-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Run OPTCG scraper
+        env:
+          SCOPE: ${{ github.event.inputs.scope || 'all' }}
+          MAX_SERIES: ${{ github.event.inputs.max_series || '0' }}
+        run: |
+          python scripts/scrape_optcg.py \
+            --only "$SCOPE" \
+            --max-series "$MAX_SERIES" \
+            --cards-out all_cards.json \
+            --qa-out qa.json \
+            --delay 0.35
+
+      - name: Commit and push updated JSON files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add all_cards.json qa.json
+          if git diff --staged --quiet; then
+            echo "卡表與判例無變更，略過提交。"
+          else
+            git commit -m "chore: update OPTCG card list and QA data ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          fi
