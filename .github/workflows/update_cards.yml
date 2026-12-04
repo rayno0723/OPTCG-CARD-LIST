@@ -26,7 +26,7 @@ jobs:
         run: npm install cheerio
 
       - name: Run scrape_all.js
-        run: node scripts/scrape_all.js
+        run: node scrape_all.js
 
       - name: Commit and push updated all_cards.json
         run: |
