@@ -1,0 +1,43 @@
+name: Update Card QA
+
+on:
+  schedule:
+    # 每天台灣時間 04:30 執行 (UTC 20:30)，與卡表錯開避免 git push 衝突
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies and Playwright
+        run: |
+          pip install requests beautifulsoup4 lxml playwright
+          playwright install chromium --with-deps
+
+      - name: Scrape QA
+        run: |
+          python scripts/scrape_qa.py --engine playwright --out qa.json
+
+      - name: Commit and push changes
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add qa.json
+          if git diff --staged --quiet; then
+            echo "判例資料無變更，跳過提交。"
+          else
+            git commit -m "chore: update qa.json"
+            git push
+          fi
