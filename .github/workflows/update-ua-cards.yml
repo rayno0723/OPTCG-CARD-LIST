@@ -1,0 +1,93 @@
+name: Update UNION ARENA Card Database & Web Build
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'web/index.html'
+      - 'scraper/**'
+      - '.github/workflows/update-ua-cards.yml'
+  schedule:
+    - cron: '30 19 * * *' # 每日 UTC 19:30 (台灣時間 03:30)
+  workflow_dispatch:
+    inputs:
+      target_keyword:
+        description: '指定彈別關鍵字（留空則抓取全部彈別）'
+        required: false
+        default: ''
+      download_images:
+        description: '是否額外下載圖片至本機（預設 false，網頁走 wsrv.nl 快取）'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+jobs:
+  scrape-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+
+      - name: Run UNION ARENA scraper (skip if only web/index.html changed)
+        if: github.event_name != 'push' || contains(join(github.event.commits.*.modified, ','), 'scraper/')
+        env:
+          TARGET_KEYWORD: ${{ github.event.inputs.target_keyword || '' }}
+          DOWNLOAD_IMAGES: ${{ github.event.inputs.download_images || 'false' }}
+        run: |
+          python scraper/ua_scraper_fast.py
+
+      - name: Stamp {{BUILD_VERSION}} & generate version.json
+        run: |
+          export BUILD_VER="$(date -u +'%Y%m%d.%H%M')-${GITHUB_SHA::7}"
+          echo "Stamping BUILD_VERSION=${BUILD_VER}"
+          mkdir -p output
+          if [ -f output/cards.json ]; then
+            cp output/cards.json cards.json
+          fi
+          python -c "
+import os, json, hashlib, datetime
+build_ver = os.environ['BUILD_VER']
+src_tpl = 'web/index.html' if os.path.exists('web/index.html') else 'index.html'
+html = open(src_tpl, encoding='utf-8').read().replace('{{BUILD_VERSION}}', build_ver)
+open('index.html', 'w', encoding='utf-8').write(html)
+open('output/index.html', 'w', encoding='utf-8').write(html)
+
+p = 'cards.json'
+h = hashlib.sha256(open(p, 'rb').read()).hexdigest()[:12] if os.path.exists(p) else 'init'
+arr = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
+cnt = len(arr) if isinstance(arr, list) else len(arr.get('cards', []))
+ver = {
+    'build_version': build_ver,
+    'db_version': f'{build_ver}-{h}',
+    'version': build_ver,
+    'hash': h,
+    'count': cnt,
+    'updated_at': datetime.datetime.now(datetime.timezone.utc).isoformat()
+}
+json.dump(ver, open('version.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+json.dump(ver, open('output/version.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+"
+
+      - name: Commit and push updated data
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add -A
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: deploy build & cards ($(date -u +'%Y-%m-%d %H:%M UTC')) [skip ci]"
+            git push
+          fi
