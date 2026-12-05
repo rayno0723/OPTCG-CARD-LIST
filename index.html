@@ -698,7 +698,6 @@
       border: 1px solid var(--border);
     }
     .kw-highlight { color: #fbbf24; font-weight: 700; }
-    /* 卡片判例緊湊排版：收合不撐大空白，官方 QA 頁收進展開內容內 */
     .qa-box {
       display: flex;
       flex-direction: column;
@@ -767,7 +766,6 @@
       color: #38bdf8;
       text-decoration: underline;
     }
-
 
     /* ==================== 卡片詳情彈窗：電腦版（單欄逐列對齊） ==================== */
     .detail-grid {
@@ -1289,7 +1287,7 @@
     </div>
 
     <div class="leader-box" id="leaderBox">
-      <img class="leader-thumb" id="leaderImg" src="" alt="" style="display:none;" />
+      <img class="leader-thumb" id="leaderImg" src="" alt="" referrerpolicy="no-referrer" style="display:none;" />
       <div style="flex:1;min-width:0;">
         <div style="font-size:0.72rem;color:var(--muted);">領航卡 (LEADER)</div>
         <div id="leaderName" style="font-weight:700;font-size:0.88rem;">尚未選擇領航卡</div>
@@ -1346,7 +1344,7 @@
     <button class="modal-close" id="closeModal">&times;</button>
     <div class="detail-grid">
       <div class="detail-img-col">
-        <img id="modalImg" src="" alt="" style="width:100%;border-radius:8px;display:block;" />
+        <img id="modalImg" src="" alt="" referrerpolicy="no-referrer" style="width:100%;border-radius:8px;display:block;" />
         <button class="btn" id="modalAddBtn" style="width:100%;margin-top:10px;padding:10px;">+ 加入牌組</button>
       </div>
       <div class="detail-info-col">
@@ -1610,11 +1608,14 @@
     return Number.isNaN(n) ? null : n;
   };
 
+  // 【修改點 1】同時清理已跳脫的 &lt;br ...&gt; 與一般 HTML 標籤，避免「收錄」出現 <br class="spInline">
   const stripHtmlTags = (str) => {
     if (!str) return '';
     return String(str)
+      .replace(/&lt;br\s*[^&]*&gt;/gi, ' ')
       .replace(/<br\s*[^>]*\/?>/gi, ' ')
       .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   };
@@ -1640,6 +1641,23 @@
     if (!card) return '';
     if (!card.image_url) return '';
     return `https://wsrv.nl/?url=${encodeURIComponent(card.image_url)}&output=webp&q=85`;
+  }
+
+  // 【修改點 2】wsrv.nl 載入失敗時，自動切回原始 image_url
+  window.handleCardImgError = function handleCardImgError(imgEl, rawUrl) {
+    if (!imgEl) return;
+    const fallback = rawUrl || imgEl.dataset.fallbackUrl || '';
+    if (fallback && imgEl.dataset.fallbackApplied !== '1' && imgEl.src !== fallback) {
+      imgEl.dataset.fallbackApplied = '1';
+      imgEl.src = fallback;
+    }
+  };
+
+  function renderCardImgTag(card, attrs = '') {
+    const src = getCardImageSrc(card);
+    const rawUrl = (card && card.image_url) ? String(card.image_url).replace(/"/g, '&quot;') : '';
+    const safeName = (card && card.name) ? String(card.name).replace(/"/g, '&quot;') : '';
+    return `<img src="${src}" data-fallback-url="${rawUrl}" alt="${safeName}" referrerpolicy="no-referrer" onerror="handleCardImgError(this, '${rawUrl}')" ${attrs} />`;
   }
 
   function showToast(msg, isWarn = false) {
@@ -2609,6 +2627,9 @@
     if (deckLeader) {
       leaderBox.classList.add('has-leader');
       leaderImg.style.display = 'block';
+      leaderImg.dataset.fallbackApplied = '';
+      leaderImg.dataset.fallbackUrl = deckLeader.image_url || '';
+      leaderImg.onerror = () => handleCardImgError(leaderImg, deckLeader.image_url);
       leaderImg.src = getCardImageSrc(deckLeader);
       document.getElementById('leaderName').textContent = `${deckLeader.name} (${deckLeader.uid})`;
       document.getElementById('leaderSub').textContent = `${deckLeader.color} · 費用 ${formatCostDisplay(deckLeader)} · 力量 ${deckLeader.power}`;
@@ -2690,11 +2711,10 @@
     listEl.innerHTML = sortedEntries
       .map(({ card, qty }) => {
         const isInvalid = deckLeader && !card._colors.every((col) => deckLeader._colors.includes(col));
-        const imgSrc = getCardImageSrc(card);
         const costText = formatCostDisplay(card);
         return `
           <div class="deck-row ${isInvalid ? 'invalid-color' : ''}">
-            <img src="${imgSrc}" onclick="openCardModalByUid('${card.uid}')" />
+            ${renderCardImgTag(card, `onclick="openCardModalByUid('${card.uid}')"`)}
             <div class="deck-row-info" onclick="openCardModalByUid('${card.uid}')">
               <div class="deck-row-name">${card.name}</div>
               <div class="deck-row-sub">${card.uid} · 費${costText} · ${card.color}</div>
@@ -2734,7 +2754,6 @@
 
     grid.innerHTML = pageItems
       .map((c) => {
-        const imgSrc = getCardImageSrc(c);
         const inDeckQty =
           c.type === 'LEADER'
             ? deckLeader?.uid === c.uid ? 'LEADER' : ''
@@ -2743,7 +2762,7 @@
         return `
           <div class="card-item">
             <div class="card-img-wrap" onclick="openCardModalByUid('${c.uid}')">
-              <img src="${imgSrc}" loading="lazy" alt="${c.name}" />
+              ${renderCardImgTag(c, 'loading="lazy"')}
               ${inDeckQty ? `<div class="in-deck-badge">${inDeckQty}</div>` : ''}
               <div class="card-actions-overlay" onclick="event.stopPropagation()">
                 ${deckEntries.has(c.uid) ? `<button class="quick-btn" title="減少 1 張" onclick="removeCardFromDeck('${c.uid}')">-</button>` : ''}
@@ -2866,13 +2885,12 @@
       return;
     }
 
-    const imgSrc = getCardImageSrc(deckLeader);
     const triggerPart = deckLeader.trigger && deckLeader.trigger !== '-'
       ? `<div style="margin-top:6px;color:#fde047;"><strong>觸發：</strong>${formatEffectHtml(deckLeader.trigger)}</div>`
       : '';
 
     box.innerHTML = `
-      ${imgSrc ? `<img src="${imgSrc}" alt="${deckLeader.name}" style="cursor:pointer;" onclick="openCardModalByUid('${deckLeader.uid}')" />` : ''}
+      ${deckLeader.image_url ? renderCardImgTag(deckLeader, `style="cursor:pointer;" onclick="openCardModalByUid('${deckLeader.uid}')"`) : ''}
       <div class="sim-leader-meta">
         <div class="sim-leader-title" style="cursor:pointer;" onclick="openCardModalByUid('${deckLeader.uid}')">${deckLeader.name}（${deckLeader.uid}）</div>
         <div class="sim-leader-sub">${deckLeader.color} · 費用：${formatCostDisplay(deckLeader)} · 力量：${deckLeader.power} · 特徵：${deckLeader.feature || '-'}</div>
@@ -2897,15 +2915,12 @@
     }
 
     grid.innerHTML = simLifeZone
-      .map((c, idx) => {
-        const imgSrc = getCardImageSrc(c);
-        return `
-          <div class="life-mini-card" onclick="openCardModalByUid('${c.uid}')" style="cursor:pointer;" title="${c.name} (${c.uid})">
-            <img src="${imgSrc}" alt="${c.name}" />
-            <div class="life-mini-cap">#${idx + 1} ${c.name}</div>
-          </div>
-        `;
-      })
+      .map((c, idx) => `
+        <div class="life-mini-card" onclick="openCardModalByUid('${c.uid}')" style="cursor:pointer;" title="${c.name} (${c.uid})">
+          ${renderCardImgTag(c)}
+          <div class="life-mini-cap">#${idx + 1} ${c.name}</div>
+        </div>
+      `)
       .join('');
   }
 
@@ -2927,12 +2942,11 @@
     const handGrid = document.getElementById('mulliganHandGrid');
     handGrid.innerHTML = simHand
       .map((c) => {
-        const imgSrc = getCardImageSrc(c);
         const costText = formatCostDisplay(c);
         const counterText = formatCounterDisplay(c);
         return `
           <div class="hand-card" onclick="openCardModalByUid('${c.uid}')" style="cursor:pointer;" title="點擊查看卡片詳情">
-            <img src="${imgSrc}" alt="${c.name}" />
+            ${renderCardImgTag(c)}
             <div class="cap">
               <div class="cap-name">${c.name}</div>
               <div>費 ${costText} · ${counterText}</div>
@@ -3038,7 +3052,12 @@
     const card = cardByUid.get(uid);
     if (!card) return;
     currentModalCard = card;
-    document.getElementById('modalImg').src = getCardImageSrc(card);
+
+    const modalImg = document.getElementById('modalImg');
+    modalImg.dataset.fallbackApplied = '';
+    modalImg.dataset.fallbackUrl = card.image_url || '';
+    modalImg.onerror = () => handleCardImgError(modalImg, card.image_url);
+    modalImg.src = getCardImageSrc(card);
 
     document.getElementById('modalMetaTop').textContent = `${card.uid} | ${card.rarity} | ${card.type}`;
     document.getElementById('modalName').textContent = card.name;
@@ -3049,8 +3068,8 @@
     document.getElementById('modalCounter').textContent = formatCounterDisplay(card);
     document.getElementById('modalFeature').textContent = card.feature;
     document.getElementById('modalBlock').textContent = card.block;
-    document.getElementById('modalSeries').textContent = card.series_title || '-';
-    document.getElementById('modalGetInfo').textContent = card.get_info || '-';
+    document.getElementById('modalSeries').textContent = stripHtmlTags(card.series_title) || '-';
+    document.getElementById('modalGetInfo').textContent = stripHtmlTags(card.get_info) || '-';
 
     document.getElementById('modalEffect').innerHTML = formatEffectHtml(card.effect);
 
@@ -3241,35 +3260,34 @@
 
       const loadImgSafe = (card) =>
         new Promise((resolve) => {
-          const url = getCardImageSrc(card);
-          if (!url) return resolve(null);
+          const proxyUrl = getCardImageSrc(card);
+          const rawUrl = card && card.image_url ? card.image_url : '';
+          if (!proxyUrl && !rawUrl) return resolve(null);
 
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          let settled = false;
+          const tryLoad = (url, allowFallback) => {
+            if (!url) return resolve(null);
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            let settled = false;
 
-          const timer = setTimeout(() => {
-            if (!settled) {
-              settled = true;
-              resolve(null);
-            }
-          }, 6000);
-
-          img.onload = () => {
-            if (!settled) {
+            const finish = (val) => {
+              if (settled) return;
               settled = true;
               clearTimeout(timer);
-              resolve(img);
-            }
+              if (!val && allowFallback && rawUrl && url !== rawUrl) {
+                tryLoad(rawUrl, false);
+              } else {
+                resolve(val);
+              }
+            };
+
+            const timer = setTimeout(() => finish(null), 6000);
+            img.onload = () => finish(img);
+            img.onerror = () => finish(null);
+            img.src = url;
           };
-          img.onerror = () => {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              resolve(null);
-            }
-          };
-          img.src = url;
+
+          tryLoad(proxyUrl || rawUrl, true);
         });
 
       const [leaderImg, cardImgs] = await Promise.all([
