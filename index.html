@@ -395,9 +395,37 @@
       box-shadow: 0 -4px 16px rgba(0,0,0,0.5);
     }
 
+    /* 行動裝置「回到最上面」懸浮按鈕 */
+    .back-to-top-btn {
+      display: none;
+      position: fixed;
+      right: 14px;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      z-index: 44;
+      background: rgba(30, 41, 59, 0.96);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.15s, background 0.15s, opacity 0.15s;
+    }
+    .back-to-top-btn:hover,
+    .back-to-top-btn:active {
+      background: var(--accent);
+      color: #0f172a;
+      transform: translateY(-2px);
+    }
+
     @media (max-width: 1080px) {
       .workspace { grid-template-columns: minmax(0, 1fr); padding-bottom: 76px; }
       .mobile-bottom-bar { display: flex; }
+      .back-to-top-btn.visible { display: inline-flex; }
 
       .filter-panel {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -661,6 +689,59 @@
     #detailModal {
       z-index: 85;
     }
+    #imgZoomModal {
+      z-index: 110;
+      background: rgba(2, 6, 23, 0.92);
+    }
+    .zoom-modal-box {
+      position: relative;
+      max-width: min(92vw, 560px);
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .zoom-modal-box img {
+      max-width: 100%;
+      max-height: 82dvh;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+      background: #0b1120;
+      cursor: zoom-out;
+    }
+    .zoom-modal-caption {
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .detail-img-trigger {
+      position: relative;
+      cursor: zoom-in;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .detail-img-trigger img {
+      width: 100%;
+      border-radius: 8px;
+      display: block;
+    }
+    .detail-zoom-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.86);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      pointer-events: none;
+    }
     .modal-content {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -698,6 +779,28 @@
       border: 1px solid var(--border);
     }
     .kw-highlight { color: #fbbf24; font-weight: 700; }
+    .qa-card-link {
+      display: inline;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 4px;
+      padding: 0 5px;
+      margin: 0 1px;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .qa-card-link:hover,
+    .qa-card-link:active {
+      background: var(--accent);
+      color: #0f172a;
+      text-decoration: none;
+    }
     .qa-box {
       display: flex;
       flex-direction: column;
@@ -826,6 +929,9 @@
       #detailModal .detail-img-col {
         max-width: 96px;
         margin: 0;
+      }
+      #detailModal .detail-zoom-hint {
+        display: none;
       }
       #detailModal #modalAddBtn {
         margin-top: 6px !important;
@@ -1336,6 +1442,8 @@
   <button class="btn" id="openDrawerBtn" style="padding:9px 14px;font-size:0.88rem;">查看牌組 (0/50)</button>
 </div>
 
+<button type="button" class="back-to-top-btn" id="backToTopBtn" title="回到頁面最上方">↑ 置頂</button>
+
 <div class="toast" id="toast"></div>
 
 <!-- 卡片詳情彈窗 -->
@@ -1344,7 +1452,10 @@
     <button class="modal-close" id="closeModal">&times;</button>
     <div class="detail-grid">
       <div class="detail-img-col">
-        <img id="modalImg" src="" alt="" referrerpolicy="no-referrer" style="width:100%;border-radius:8px;display:block;" />
+        <div class="detail-img-trigger" id="modalImgTrigger" title="點擊查看大圖">
+          <img id="modalImg" src="" alt="" referrerpolicy="no-referrer" />
+          <span class="detail-zoom-hint">🔍 放大</span>
+        </div>
         <button class="btn" id="modalAddBtn" style="width:100%;margin-top:10px;padding:10px;">+ 加入牌組</button>
       </div>
       <div class="detail-info-col">
@@ -1446,6 +1557,15 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- 卡圖放大檢視彈窗 -->
+<div class="modal-backdrop" id="imgZoomModal">
+  <div class="zoom-modal-box">
+    <button class="modal-close" id="closeImgZoom" title="關閉大圖">&times;</button>
+    <img id="zoomedCardImg" src="" alt="" referrerpolicy="no-referrer" />
+    <div class="zoom-modal-caption" id="zoomedCardCaption">點擊圖片或空白處關閉大圖</div>
   </div>
 </div>
 
@@ -1608,7 +1728,6 @@
     return Number.isNaN(n) ? null : n;
   };
 
-  // 【修改點 1】同時清理已跳脫的 &lt;br ...&gt; 與一般 HTML 標籤，避免「收錄」出現 <br class="spInline">
   const stripHtmlTags = (str) => {
     if (!str) return '';
     return String(str)
@@ -1643,7 +1762,6 @@
     return `https://wsrv.nl/?url=${encodeURIComponent(card.image_url)}&output=webp&q=85`;
   }
 
-  // 【修改點 2】wsrv.nl 載入失敗時，自動切回原始 image_url
   window.handleCardImgError = function handleCardImgError(imgEl, rawUrl) {
     if (!imgEl) return;
     const fallback = rawUrl || imgEl.dataset.fallbackUrl || '';
@@ -1679,6 +1797,43 @@
   function stripVariantSuffixJs(code) {
     return normalizeCardCodeJs(code).replace(/(?:_P\d+|_R\d+|_ALT|_PARALLEL)$/i, '');
   }
+
+  function resolveCardByCode(rawCode) {
+    const norm = normalizeCardCodeJs(rawCode);
+    if (!norm) return null;
+
+    if (cardByUid.has(norm)) return cardByUid.get(norm);
+
+    const lowerNorm = norm.toLowerCase();
+    if (cardByUid.has(lowerNorm)) return cardByUid.get(lowerNorm);
+
+    for (const c of cardByUid.values()) {
+      if (normalizeCardCodeJs(c.uid) === norm || normalizeCardCodeJs(c.card_no) === norm) {
+        return c;
+      }
+    }
+
+    const base = stripVariantSuffixJs(norm);
+    for (const c of cardByUid.values()) {
+      if (stripVariantSuffixJs(c.uid) === base || stripVariantSuffixJs(c.card_no) === base) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  window.openCardByQaCode = async function openCardByQaCode(rawCode) {
+    if (!allCards.length) {
+      showToast('卡表尚未載入完成，請稍候再試', true);
+      return;
+    }
+    const target = resolveCardByCode(rawCode);
+    if (!target) {
+      showToast(`找不到卡號 ${rawCode} 的卡片資料`, true);
+      return;
+    }
+    openCardModalByUid(target.uid);
+  };
 
   function pushQaToMap(map, key, item) {
     if (!key) return;
@@ -1762,9 +1917,21 @@
       .replace(/"/g, '&quot;');
   }
 
+  function linkifyCardCodesInHtml(htmlStr) {
+    const codeRegex = /\b(?:OP|EB|PRB|ST|P)[-_]?\d{1,3}[-_]?\d{2,3}(?:_[pP]\d+|_[rR]\d+|_ALT|_PARALLEL)?\b/g;
+    return htmlStr.replace(codeRegex, (matchedCode) => {
+      const foundCard = resolveCardByCode(matchedCode);
+      if (!foundCard) return matchedCode;
+      const safeCodeAttr = escapeHtmlBasic(matchedCode);
+      const safeTitle = escapeHtmlBasic(`${foundCard.uid} ${foundCard.name}`);
+      return `<button type="button" class="qa-card-link" title="查看 ${safeTitle}" onclick="event.stopPropagation(); openCardByQaCode('${safeCodeAttr}')">${matchedCode}</button>`;
+    });
+  }
+
   function renderQaText(str) {
     const safe = escapeHtmlBasic(str).replace(/\n/g, '<br>');
-    return typeof formatEffectHtml === 'function' ? formatEffectHtml(safe) : safe;
+    const highlighted = typeof formatEffectHtml === 'function' ? formatEffectHtml(safe) : safe;
+    return linkifyCardCodesInHtml(highlighted);
   }
 
   function buildQaBodyHtml(list, card) {
@@ -2386,6 +2553,19 @@
   });
   document.getElementById('closeDrawerBtn').addEventListener('click', () => {
     deckSidebar.classList.remove('open');
+  });
+
+  // 行動裝置「回到最上面」按鈕控制
+  const backToTopBtn = document.getElementById('backToTopBtn');
+  function syncBackToTopVisibility() {
+    const isMobileOrTablet = window.innerWidth <= 1080;
+    const isScrolledDown = window.scrollY > 260;
+    backToTopBtn.classList.toggle('visible', isMobileOrTablet && isScrolledDown);
+  }
+  window.addEventListener('scroll', syncBackToTopVisibility, { passive: true });
+  window.addEventListener('resize', syncBackToTopVisibility, { passive: true });
+  backToTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   const filterPanel = document.getElementById('filterPanel');
@@ -3046,6 +3226,35 @@
     if (e.target.id === 'mulliganModal') closeSimSession();
   });
 
+  // 卡圖放大燈箱控制
+  const imgZoomModal = document.getElementById('imgZoomModal');
+  const zoomedCardImg = document.getElementById('zoomedCardImg');
+  const zoomedCardCaption = document.getElementById('zoomedCardCaption');
+
+  function openCardZoomModal(card) {
+    if (!card) return;
+    zoomedCardImg.dataset.fallbackApplied = '';
+    zoomedCardImg.dataset.fallbackUrl = card.image_url || '';
+    zoomedCardImg.onerror = () => handleCardImgError(zoomedCardImg, card.image_url);
+    zoomedCardImg.src = getCardImageSrc(card);
+    zoomedCardImg.alt = card.name || '';
+    zoomedCardCaption.textContent = `${card.uid} · ${card.name}（點擊圖片或空白處關閉）`;
+    imgZoomModal.classList.add('active');
+  }
+
+  function closeCardZoomModal() {
+    imgZoomModal.classList.remove('active');
+  }
+
+  document.getElementById('modalImgTrigger').addEventListener('click', () => {
+    if (currentModalCard) openCardZoomModal(currentModalCard);
+  });
+  document.getElementById('closeImgZoom').addEventListener('click', closeCardZoomModal);
+  zoomedCardImg.addEventListener('click', closeCardZoomModal);
+  imgZoomModal.addEventListener('click', (e) => {
+    if (e.target.id === 'imgZoomModal') closeCardZoomModal();
+  });
+
   window.addCardByUid = (uid) => addCardToDeck(cardByUid.get(uid));
   window.removeCardFromDeck = removeCardFromDeck;
   window.openCardModalByUid = (uid) => {
@@ -3058,6 +3267,7 @@
     modalImg.dataset.fallbackUrl = card.image_url || '';
     modalImg.onerror = () => handleCardImgError(modalImg, card.image_url);
     modalImg.src = getCardImageSrc(card);
+    modalImg.alt = card.name || '';
 
     document.getElementById('modalMetaTop').textContent = `${card.uid} | ${card.rarity} | ${card.type}`;
     document.getElementById('modalName').textContent = card.name;
@@ -3622,15 +3832,45 @@
     }
   });
 
+  function isQaDatasetJson(data) {
+    const list = Array.isArray(data)
+      ? data
+      : (data && Array.isArray(data.items) ? data.items : null);
+    if (!list || list.length === 0) return false;
+    return list.some(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        ('q' in item || 'a' in item) &&
+        ('card_no' in item || 'card_nos' in item || 'id' in item)
+    );
+  }
+
   document.getElementById('jsonFileInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
       try {
-        initData(JSON.parse(ev.target.result), file.name);
+        const parsed = JSON.parse(ev.target.result);
+        if (isQaDatasetJson(parsed)) {
+          buildQaIndexes(parsed);
+          const count = Array.isArray(parsed) ? parsed.length : parsed.items.length;
+          if (allCards.length > 0) {
+            applyFilters();
+          }
+          if (currentModalCard) {
+            renderCardQaInModal(currentModalCard);
+          }
+          showToast(`已載入本地判例 ${file.name}（共 ${count} 筆）！`);
+        } else {
+          initData(parsed, file.name);
+          showToast(`已載入本地卡表 ${file.name}（共 ${parsed.length || 0} 張）！`);
+        }
       } catch (err) {
         alert('JSON 解析失敗：' + err.message);
+      } finally {
+        e.target.value = '';
       }
     };
     reader.readAsText(file, 'utf-8');
@@ -3658,6 +3898,7 @@
 
   refreshRangeSelects([], true);
   renderColorSelectorUI();
+  syncBackToTopVisibility();
   ensureQaLoaded('./qa.json', false).then(() => {
     if (allCards.length > 0) applyFilters();
   });
