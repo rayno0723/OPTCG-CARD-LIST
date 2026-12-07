@@ -7,6 +7,15 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>OPTCG 航海王卡牌資料庫 & 組牌器</title>
+  <!-- PWA：可安裝到主畫面、離線使用 -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1e293b" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OPTCG 卡表" />
   <!-- 輕量純前端 QR Code 生成與辨識函式庫 -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -60,6 +69,34 @@
     header h1 { font-size: 1.12rem; color: var(--accent); display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
     .build-tag { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
     .file-loader { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; flex-wrap: wrap; }
+
+    /* 官方規則快速連結 */
+    .rule-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .rule-links .btn { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+    .rule-links-label { font-size: 0.78rem; color: var(--muted); }
+    .offline-badge {
+      display: none;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #451a03;
+      background: var(--warn);
+      border-radius: 999px;
+      padding: 1px 8px;
+    }
+    body.is-offline .offline-badge { display: inline-block; }
+
+    /* 版權免責聲明 */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-size: 0.74rem;
+      line-height: 1.6;
+      padding: 12px 16px 16px;
+      text-align: center;
+    }
+    .site-footer p { max-width: 960px; margin: 0 auto; }
+    .site-footer a { color: var(--accent); }
 
     .btn {
       background: var(--accent);
@@ -423,7 +460,8 @@
     }
 
     @media (max-width: 1080px) {
-      .workspace { grid-template-columns: minmax(0, 1fr); padding-bottom: 76px; }
+      .workspace { grid-template-columns: minmax(0, 1fr); padding-bottom: 0; }
+      .site-footer { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
       .mobile-bottom-bar { display: flex; }
       .back-to-top-btn.visible { display: inline-flex; }
 
@@ -514,6 +552,8 @@
       .card-meta { padding: 5px 6px; font-size: 0.72rem; }
       .card-meta .sub { display: none; }
       #loadStatus { display: none; }
+      .rule-links-label { display: none; }
+      .rule-links .btn { padding: 4px 8px; font-size: 0.76rem; }
     }
 
     .slot-manager {
@@ -1224,7 +1264,14 @@
   <h1>
     OPTCG 航海王卡牌組牌器
     <span class="build-tag">版本：{{BUILD_VERSION}}</span>
+    <span class="offline-badge" title="目前沒有網路，使用手機內的快取資料">離線模式</span>
   </h1>
+  <nav class="rule-links" aria-label="官方規則">
+    <span class="rule-links-label">官方規則：</span>
+    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=faq" target="_blank" rel="noopener noreferrer" title="官方 Q&amp;A（另開新分頁）">❓ Q&amp;A</a>
+    <a class="btn btn-tool-sub btn-sm" href="https://www.carddass.com/bcg/zh-tw/pdf/floor-rule.pdf" target="_blank" rel="noopener noreferrer" title="官方場地規則 PDF（另開新分頁）">🏟️ 場地規則</a>
+    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/pdf/rule_comprehensive.pdf?20260911" target="_blank" rel="noopener noreferrer" title="官方綜合規則 PDF（另開新分頁）">📘 通用規則</a>
+  </nav>
   <div class="file-loader">
     <span id="loadStatus">正在同步最新版本卡表...</span>
     <button class="btn btn-secondary btn-sm" id="reloadLatestBtn" title="強制重新抓取最新卡表">同步卡表</button>
@@ -1433,6 +1480,14 @@
     </div>
   </aside>
 </div>
+
+<footer class="site-footer">
+  <p>
+    本站為玩家自製的非官方查詢工具，與 BANDAI 及《ONE PIECE》版權方無任何關聯。
+    卡牌圖片、名稱、效果文字與判例等資料取自 ONE PIECE 卡牌遊戲亞洲官方網站，著作權屬 ©尾田栄一郎／集英社・フジテレビ・東映アニメーション 及 ©BANDAI 所有，
+    僅供個人查詢參考，不作商業用途；一切內容以官方公布為準。如有疑慮請至 <a href="https://github.com/rayno0723/OPTCG-CARD-LIST/issues" target="_blank" rel="noopener noreferrer">GitHub 回報</a>，將立即處理或移除。
+  </p>
+</footer>
 
 <div class="mobile-bottom-bar" id="mobileBottomBar">
   <div style="min-width:0;flex:1;">
@@ -3806,7 +3861,7 @@
       const res = await fetch(`./all_cards.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      initData(data, 'GitHub 最新版');
+      initData(data, navigator.onLine ? 'GitHub 最新版' : '離線快取版');
       if (isManual) showToast(`已同步最新卡表（共 ${data.length} 張）！`);
     } catch {
       statusEl.textContent = '尚未偵測到 all_cards.json，請確認 GitHub Actions 已執行或手動載入 JSON';
@@ -3880,8 +3935,9 @@
     showToast('正在清除快取並重新載入網頁...');
     try {
       if ('caches' in window) {
+        // 保留已下載的卡圖快取（離線查卡用），其餘網頁與資料快取全部清掉
         const cacheNames = await caches.keys();
-        await Promise.all(cacheNames.map((name) => caches.delete(name)));
+        await Promise.all(cacheNames.filter((name) => name !== 'optcg-images-v1').map((name) => caches.delete(name)));
       }
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();
@@ -3903,6 +3959,22 @@
     if (allCards.length > 0) applyFilters();
   });
   loadLatestCardsFromGitHub(false);
+
+  // ===== PWA：離線狀態提示與 Service Worker 註冊 =====
+  function syncOfflineBadge() {
+    document.body.classList.toggle('is-offline', !navigator.onLine);
+  }
+  window.addEventListener('online', syncOfflineBadge);
+  window.addEventListener('offline', syncOfflineBadge);
+  syncOfflineBadge();
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('Service Worker 註冊失敗：', err);
+      });
+    });
+  }
 </script>
 </body>
 </html>
