@@ -6,7 +6,7 @@ import re
 import sys
 import time
 from typing import Any, Dict, List, Optional, Set
-from urllib.parse import parse_qs, unquote, urljoin, urlparse
+from urllib.parse import parse_qs, quote, unquote, urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -30,7 +30,8 @@ def make_soup(html: str) -> BeautifulSoup:
 
 def normalize_card_no(raw: str) -> str:
     s = re.sub(r"\s+", "", (raw or "").upper())
-    s = re.sub(r"^(OP|EB|PRB|ST|P)[-_]?(\d+)[-_]?(\d+)", r"\1\2-\3", s)
+    s = re.sub(r"^(OP|EB|PRB|ST)[-_]?(\d+)[-_]?(\d+)", r"\1\2-\3", s)
+    s = re.sub(r"^P[-_]?(\d+)", r"P-\1", s)  # 推廣卡 P-001（沒有彈號，不能拆成 P00-1）
     return s
 
 
@@ -160,7 +161,8 @@ def extract_set_links(entry_html: str, base_url: str = ENTRY_URL) -> List[Dict[s
             seen_urls.add(full_url)
 
             container = a.find_parent(["li", "article", "div", "section"])
-            title = ""
+            h4 = a.find(["h4", "h3"])
+            title = h4.get_text(" ", strip=True) if h4 else ""
             updated_at = ""
             if container:
                 lines = [ln.strip() for ln in container.get_text("\n", strip=True).splitlines() if ln.strip()]
@@ -168,9 +170,10 @@ def extract_set_links(entry_html: str, base_url: str = ENTRY_URL) -> List[Dict[s
                     if DATE_PATTERN.fullmatch(ln) and not updated_at:
                         updated_at = ln
                 for ln in lines:
+                    if title:
+                        break
                     if re.search(r"【(?:OP|EB|PRB|ST|P)[-\s]?\d+】", ln, re.IGNORECASE):
                         title = ln
-                        break
                 if not title:
                     title = lines[0] if lines else ""
             if not title and "series" in qs:
@@ -181,169 +184,95 @@ def extract_set_links(entry_html: str, base_url: str = ENTRY_URL) -> List[Dict[s
     return sets
 
 
-def block_lines(el: Any) -> List[str]:
+PAGE_SIZE = 20  # 官網電腦版每頁 20 則（前端 pager.js 分頁，網址沒有頁碼參數）
+CARD_SEARCH_URL = "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa={}"
+CARD_TITLE_PATTERN = re.compile(r"\b((?:OP|EB|PRB|ST|P)\d{0,3}-\d{1,4}(?:_[A-Z0-9]+)?)\b", re.IGNORECASE)
+
+
+def clean_text(el: Any) -> str:
     if not el:
-        return []
+        return ""
     for br in el.find_all("br"):
         br.replace_with("\n")
-    raw = el.get_text("\n", strip=False)
-    lines: List[str] = []
-    for ln in raw.splitlines():
-        s = re.sub(r"[ \t\r\f\v]+", " ", ln).strip()
-        if s:
-            lines.append(s)
-    return lines
+    lines = []
+    for ln in el.get_text("", strip=False).splitlines():
+        t = re.sub(r"[ \t\r\f\v\u3000]+", " ", ln).strip()
+        if t:
+            lines.append(t)
+    return "\n".join(lines)
 
 
-def is_pure_q_or_a_marker(s: str) -> Optional[str]:
-    t = s.strip().upper()
-    if t in {"Q", "Ｑ", "Q:", "Q：", "問題"}:
-        return "Q"
-    if t in {"A", "Ａ", "A:", "A：", "回答", "解答"}:
-        return "A"
-    return None
+def card_search_url(card_no: str) -> str:
+    return CARD_SEARCH_URL.format(quote(card_no))
+
+
+def build_item(
+    qa_num: str, title: str, date_raw: str, q_text: str, a_text: str,
+    index: int, set_url: str, set_title: str = "", set_updated_at: str = "",
+) -> Optional[Dict[str, Any]]:
+    qa_num = re.sub(r"\D", "", qa_num or "")
+    if not q_text or not a_text:
+        return None
+
+    cards: List[str] = []
+    for m in CARD_TITLE_PATTERN.finditer(title or ""):
+        c = normalize_card_no(m.group(1))
+        if c not in cards:
+            cards.append(c)
+    card_name = CARD_TITLE_PATTERN.sub("", title or "").strip(" ・/、")
+
+    item_hash = hashlib.md5(f"Q{qa_num}|{q_text}|{a_text}".encode("utf-8")).hexdigest()[:10]
+    m_date = DATE_PATTERN.search(date_raw or "")
+    return {
+        "id": f"Q{qa_num}" if qa_num else f"QA-{item_hash[:6].upper()}",
+        "hash": item_hash,
+        "card_no": cards[0] if cards else "",
+        "card_nos": cards,
+        "base_card_nos": sorted({strip_variant_suffix(c) for c in cards if c}),
+        "card_name": card_name,
+        "series": set_title,
+        "updated_at": m_date.group(1) if m_date else set_updated_at,
+        "q": q_text,
+        "a": a_text,
+        # 原文連結：用卡號檢索，官網只列出這張卡的判例，不受系列頁分頁影響
+        "url": card_search_url(cards[0]) if cards else set_url,
+        "series_url": set_url,
+        # 官網系列頁用前端 JS 分頁（電腦版每頁 20 則），網址沒有頁碼參數；這裡記下第幾頁供參考
+        "page": index // PAGE_SIZE + 1,
+    }
 
 
 def parse_qa_items_from_set_html(
     html: str, set_url: str, set_title: str = "", set_updated_at: str = ""
 ) -> List[Dict[str, Any]]:
+    """依官網 DOM 結構解析：.js-area_cardqa 內每個 .resultItem 就是一則判例。
+
+    只取「卡牌」分頁區塊（頁面另有一份隱藏的 FAQ 區塊會重複列出同樣內容），
+    也不再把整頁文字攤平，因此不會把分頁按鈕、側欄系列清單混進最後一則的答案。
+    """
     soup = make_soup(html)
-    main_el = soup.select_one("main, #contents, .contents, .content, .qaArea, .qa-area, body") or soup
-
-    for bad in main_el.select("script, style, nav, header, footer, select, form"):
-        bad.decompose()
-
-    lines = block_lines(main_el)
+    area = soup.select_one(".js-area_cardqa") or soup
     items: List[Dict[str, Any]] = []
-    seen_hashes: Set[str] = set()
+    seen: Set[str] = set()
 
-    current_card_nos: List[str] = []
-    current_qa_num: str = ""
-    mode: Optional[str] = None
-    q_buf: List[str] = []
-    a_buf: List[str] = []
-
-    def flush_item() -> None:
-        nonlocal mode, q_buf, a_buf
-        q_text = "\n".join(q_buf).strip()
-        a_text = "\n".join(a_buf).strip()
-        q_buf = []
-        a_buf = []
-        mode = None
-
-        if not q_text or not a_text:
-            return
-        if len(q_text) <= 2 and q_text.isdigit():
-            return
-        if a_text == set_title or a_text.startswith("補充包 ") or a_text.startswith("起始牌組 "):
-            return
-
-        cards = list(current_card_nos)
-        if not cards:
-            for m in CARD_NO_PATTERN.finditer(q_text + "\n" + a_text):
-                c = normalize_card_no(m.group(0))
-                if c and c not in cards:
-                    cards.append(c)
-
-        qa_id = f"Q{current_qa_num}" if current_qa_num else ""
-        raw_hash_src = f"{qa_id}|{q_text}|{a_text}"
-        item_hash = hashlib.md5(raw_hash_src.encode("utf-8")).hexdigest()[:10]
-        if item_hash in seen_hashes:
-            return
-        seen_hashes.add(item_hash)
-
-        items.append(
-            {
-                "id": qa_id or f"QA-{item_hash[:6].upper()}",
-                "hash": item_hash,
-                "card_no": cards[0] if cards else "",
-                "card_nos": cards,
-                "base_card_nos": sorted({strip_variant_suffix(c) for c in cards if c}),
-                "series": set_title,
-                "updated_at": set_updated_at,
-                "q": q_text,
-                "a": a_text,
-                "url": set_url,
-            }
+    for node in area.select(".resultCol .resultItem") or area.select(".resultItem"):
+        num_el = node.select_one(".qaNum span") or node.select_one(".qaNum")
+        it = build_item(
+            qa_num=num_el.get_text() if num_el else "",
+            title=clean_text(node.select_one(".qaTit")),
+            date_raw=clean_text(node.select_one(".qaDate")),
+            q_text=clean_text(node.select_one(".questions dd")),
+            a_text="\n".join(clean_text(dd) for dd in node.select(".answer dd")).strip(),
+            index=len(items),
+            set_url=set_url,
+            set_title=set_title,
+            set_updated_at=set_updated_at,
         )
-
-    i = 0
-    while i < len(lines):
-        ln = lines[i]
-
-        card_matches = [normalize_card_no(m.group(0)) for m in CARD_NO_PATTERN.finditer(ln)]
-        if card_matches and len(ln) <= 60 and not re.match(r"^[QＱAＡ]\s*[:：]", ln, re.IGNORECASE):
-            if q_buf and a_buf:
-                flush_item()
-            current_card_nos = []
-            for c in card_matches:
-                if c not in current_card_nos:
-                    current_card_nos.append(c)
-            i += 1
+        # 推廣卡的 Q 編號從 1 開始，可能和其他系列重複，所以用編號+內容去重
+        if not it or f"{it['id']}|{it['hash']}" in seen:
             continue
-
-        if re.fullmatch(r"\d{4,6}", ln):
-            if q_buf and a_buf:
-                flush_item()
-            current_qa_num = ln
-            i += 1
-            continue
-
-        marker = is_pure_q_or_a_marker(ln)
-        if marker == "Q":
-            if q_buf and a_buf:
-                flush_item()
-            mode = "Q"
-            if i + 1 < len(lines) and not is_pure_q_or_a_marker(lines[i + 1]):
-                nxt = lines[i + 1]
-                if not re.fullmatch(r"\d{4,6}", nxt) and not CARD_NO_PATTERN.search(nxt):
-                    q_buf.append(nxt)
-                    i += 2
-                    continue
-            i += 1
-            continue
-
-        if marker == "A":
-            mode = "A"
-            if i + 1 < len(lines) and not is_pure_q_or_a_marker(lines[i + 1]):
-                nxt = lines[i + 1]
-                if not re.fullmatch(r"\d{4,6}", nxt) and not CARD_NO_PATTERN.search(nxt):
-                    a_buf.append(nxt)
-                    i += 2
-                    continue
-            i += 1
-            continue
-
-        m_q = re.match(r"^[QＱ]\s*[:：]\s*(.+)$", ln)
-        if m_q:
-            if q_buf and a_buf:
-                flush_item()
-            mode = "Q"
-            q_buf.append(m_q.group(1).strip())
-            i += 1
-            continue
-
-        m_a = re.match(r"^[AＡ]\s*[:：]\s*(.+)$", ln)
-        if m_a:
-            mode = "A"
-            a_buf.append(m_a.group(1).strip())
-            i += 1
-            continue
-
-        if mode == "A":
-            if re.match(r"^使用(?:這個|這張)", ln) and a_buf:
-                flush_item()
-                mode = "Q"
-                q_buf.append(ln)
-            else:
-                a_buf.append(ln)
-        elif mode == "Q":
-            q_buf.append(ln)
-
-        i += 1
-
-    if q_buf and a_buf:
-        flush_item()
+        seen.add(f"{it['id']}|{it['hash']}")
+        items.append(it)
 
     return items
 

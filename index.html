@@ -1846,7 +1846,8 @@
     return String(code || '')
       .trim()
       .toUpperCase()
-      .replace(/^(OP|EB|PRB|ST|P)[-_]?(\d+)[-_]?(\d+)/, '$1$2-$3');
+      .replace(/^(OP|EB|PRB|ST)[-_]?(\d+)[-_]?(\d+)/, '$1$2-$3')
+      .replace(/^P[-_]?(\d+)/, 'P-$1'); // 推廣卡 P-001 沒有彈號
   }
 
   function stripVariantSuffixJs(code) {
@@ -2031,7 +2032,7 @@
                     <span style="color:#fbbf24;font-weight:700;">${escapeHtmlBasic(qa.id || `判例 #${idx + 1}`)}</span>
                     ${updatedTag}
                   </div>
-                  <a href="${escapeHtmlBasic(qaUrl)}" target="_blank" rel="noopener" style="font-size:0.74rem;color:#38bdf8;">原文連結 ↗</a>
+                  <a href="${escapeHtmlBasic(qaUrl)}" target="_blank" rel="noopener" title="${escapeHtmlBasic(qa.page ? `官網以卡號檢索；在「${qa.series || ''}」系列頁的第 ${qa.page} 頁` : '官網原文')}" style="font-size:0.74rem;color:#38bdf8;">原文連結 ↗</a>
                 </div>
                 <div class="qa-q"><strong>Q：</strong>${renderQaText(qa.q)}</div>
                 <div class="qa-a"><strong>A：</strong>${renderQaText(qa.a)}</div>
@@ -2042,7 +2043,7 @@
 
     const footerLinkHtml = `
       <a class="qa-footer-link" href="${escapeHtmlBasic(defaultUrl)}" target="_blank" rel="noopener noreferrer">
-        官方 QA 頁 ↗
+        官方此卡 Q&amp;A ↗
       </a>
     `;
 
