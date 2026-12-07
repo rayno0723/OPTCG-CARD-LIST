@@ -554,6 +554,19 @@
       #loadStatus { display: none; }
       .rule-links-label { display: none; }
       .rule-links .btn { padding: 4px 8px; font-size: 0.76rem; }
+      /* 手機版頁首固定兩排：第一排資訊／規則連結、第二排操作按鈕；放不下時左右滑動，不再換行 */
+      header .rule-links, header .file-loader {
+        width: 100%;
+        gap: 5px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      header .rule-links::-webkit-scrollbar, header .file-loader::-webkit-scrollbar { display: none; }
+      header .rule-links .btn, header .file-loader .btn { flex: 0 0 auto; white-space: nowrap; }
+      header .lbl-long { display: none; }
+      header .lbl-short { display: inline; }
     }
 
     .slot-manager {
@@ -1256,6 +1269,11 @@
       font-size: 0.82rem;
       margin-bottom: 12px;
     }
+  
+    /* 頁首按鈕短標籤（手機版才用） */
+    .lbl-short { display: none; }
+    header { transition: transform 0.22s ease; }
+    header.hdr-hidden { transform: translateY(-100%); box-shadow: none; }
   </style>
 </head>
 <body>
@@ -1267,12 +1285,12 @@
     <span class="offline-badge" title="目前沒有網路，使用手機內的快取資料">離線模式</span>
   </h1>
   <nav class="rule-links" aria-label="官方規則">
-    <a class="btn btn-tool-sub btn-sm portal-link" href="https://bandai-card-portal.rayno60229.workers.dev/" title="回到萬代卡牌資料庫入口（OPTCG・UNION ARENA・鋼彈 GCG）">🏠 萬代卡牌入口</a>
+    <a class="btn btn-tool-sub btn-sm portal-link" href="https://bandai-card-portal.rayno60229.workers.dev/" title="回到萬代卡牌資料庫入口（OPTCG・UNION ARENA・鋼彈 GCG）">🏠 <span class="lbl-long">萬代卡牌入口</span><span class="lbl-short">入口</span></a>
     <span class="rule-links-label">官方規則：</span>
     <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=faq" target="_blank" rel="noopener noreferrer" title="官方 Q&amp;A（另開新分頁）">❓ Q&amp;A</a>
-    <a class="btn btn-tool-sub btn-sm" href="https://www.carddass.com/bcg/zh-tw/pdf/floor-rule.pdf" target="_blank" rel="noopener noreferrer" title="官方場地規則 PDF（另開新分頁）">🏟️ 場地規則</a>
-    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/pdf/rule_comprehensive.pdf?20260911" target="_blank" rel="noopener noreferrer" title="官方綜合規則 PDF（另開新分頁）">📘 通用規則</a>
-    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/news/restriction.html" target="_blank" rel="noopener noreferrer" title="官方禁止・限制卡表（另開新分頁）">🚫 禁限卡表</a>
+    <a class="btn btn-tool-sub btn-sm" href="https://www.carddass.com/bcg/zh-tw/pdf/floor-rule.pdf" target="_blank" rel="noopener noreferrer" title="官方場地規則 PDF（另開新分頁）">🏟️ <span class="lbl-long">場地規則</span><span class="lbl-short">場地</span></a>
+    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/pdf/rule_comprehensive.pdf?20260911" target="_blank" rel="noopener noreferrer" title="官方綜合規則 PDF（另開新分頁）">📘 <span class="lbl-long">通用規則</span><span class="lbl-short">規則</span></a>
+    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/news/restriction.html" target="_blank" rel="noopener noreferrer" title="官方禁止・限制卡表（另開新分頁）">🚫 <span class="lbl-long">禁限卡表</span><span class="lbl-short">禁限</span></a>
   </nav>
   <div class="file-loader">
     <span id="loadStatus">正在同步最新版本卡表...</span>
@@ -4000,6 +4018,35 @@
       });
     });
   }
+</script>
+<script>
+/* 手機版：往下捲時暫時收起頁首，往上捲立刻顯示 */
+(function () {
+  const header = document.querySelector('header');
+  if (!header) return;
+  const mq = window.matchMedia('(max-width: 640px)');
+  let lastY = window.scrollY;
+  let ticking = false;
+  function update() {
+    ticking = false;
+    const y = Math.max(0, window.scrollY);
+    const dy = y - lastY;
+    if (!mq.matches || y <= header.offsetHeight) {
+      header.classList.remove('hdr-hidden');
+      lastY = y;
+    } else if (dy > 8) {
+      header.classList.add('hdr-hidden');
+      lastY = y;
+    } else if (dy < -8) {
+      header.classList.remove('hdr-hidden');
+      lastY = y;
+    }
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  header.addEventListener('focusin', function () { header.classList.remove('hdr-hidden'); });
+})();
 </script>
 </body>
 </html>
