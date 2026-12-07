@@ -10,6 +10,15 @@ const HEADERS = {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// 系列名稱：官網 <option> 內含轉義的 <br class="spInline">，取純文字後把標籤換成空白
+function cleanSeriesTitle(raw) {
+  return String(raw || '')
+    .replace(/<br\s*[^>]*>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function cleanText($, parentEl, selector) {
   const target = parentEl.find(selector).clone();
   if (!target.length) return '';
@@ -26,8 +35,8 @@ async function fetchAllSeriesList() {
 
   $('select#series option').each((_, el) => {
     const id = $(el).attr('value')?.trim();
-    // 1. 改用 .html() 以保留原始 HTML 標籤（如 <br class="spInline">）
-    const title = $(el).html()?.trim() || '';
+    // .text() 會解碼 &amp; 等實體，再由 cleanSeriesTitle 移除 <br> 等標籤
+    const title = cleanSeriesTitle($(el).text());
     if (id && /^\d+$/.test(id)) {
       seriesList.push({ id, title });
     }
