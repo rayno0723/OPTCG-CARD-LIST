@@ -30,14 +30,18 @@ jobs:
         run: |
           python scripts/scrape_qa.py --engine playwright --out qa.json
 
+      - name: Generate version.json
+        run: node scripts/gen_version.mjs
+
       - name: Commit and push changes
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add qa.json
+          git add qa.json version.json
           if git diff --staged --quiet; then
             echo "判例資料無變更，跳過提交。"
           else
             git commit -m "chore: update qa.json"
+            git pull --rebase
             git push
           fi

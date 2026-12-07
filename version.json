@@ -1,8 +1,11 @@
 {
-  "build_version": "20261204.v4",
-  "db_version": "20261204.v4-init",
-  "version": "20261204.v4",
-  "hash": "init",
-  "count": 0,
-  "updated_at": "2026-12-04T13:00:00+00:00"
+  "build_version": "20261207.1018-3790929",
+  "db_version": "20261207.1018-3790929-bfff3a67cb34",
+  "version": "20261207.1018-3790929",
+  "hash": "bfff3a67cb34",
+  "cards_hash": "795b7e34d802",
+  "qa_hash": "3b5b0fb80373",
+  "count": 5188,
+  "qa_count": 2860,
+  "updated_at": "2026-12-07T10:18:02.333Z"
 }

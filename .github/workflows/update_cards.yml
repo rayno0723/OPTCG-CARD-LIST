@@ -28,14 +28,18 @@ jobs:
       - name: Run scrape_all.js
         run: node scrape_all.js
 
-      - name: Commit and push updated all_cards.json
+      - name: Generate version.json
+        run: node scripts/gen_version.mjs
+
+      - name: Commit and push updated all_cards.json & version.json
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add all_cards.json
+          git add all_cards.json version.json
           if git diff --staged --quiet; then
             echo "all_cards.json 無資料變更，跳過提交。"
           else
             git commit -m "chore: update all_cards.json"
+            git pull --rebase
             git push
           fi

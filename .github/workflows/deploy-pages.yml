@@ -5,7 +5,7 @@ on:
     branches:
       - main
   workflow_run:
-    workflows: ["Update OPTCG Card List"] # 若你的 QA 爬蟲有 workflow 名稱，也可加進這個陣列中
+    workflows: ["Update OPTCG Card List", "Update Card QA"] # 卡表或判例更新後都重新部署
     types:
       - completed
 
