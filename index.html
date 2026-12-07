@@ -1879,10 +1879,32 @@
     enrichCardsWithQaSearchBlob();
   }
 
+  // ===== 資料版本：讀取 version.json，以內容雜湊當作快取鍵 =====
+  // 資料沒更新時沿用瀏覽器快取；每日 Actions 更新資料後雜湊改變，網址不同就會抓新檔。
+  let dataVersionPromise = null;
+  function getDataVersion(forceReload = false) {
+    if (!dataVersionPromise || forceReload) {
+      dataVersionPromise = fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null);
+    }
+    return dataVersionPromise;
+  }
+
+  // 回傳 [網址, fetch 選項]；強制同步或沒有版本資訊時改用不快取的網址
+  async function versionedFetchArgs(url, hashKey, forceReload = false) {
+    const info = await getDataVersion(forceReload);
+    const ver = info && (info[hashKey] || info.db_version);
+    if (!forceReload && ver && ver !== 'init') {
+      return [`${url}?v=${encodeURIComponent(ver)}`, {}];
+    }
+    return [`${url}?t=${Date.now()}`, { cache: 'no-store' }];
+  }
+
   async function ensureQaLoaded(qaUrl = './qa.json', forceReload = false) {
     if (qaLoaded && !forceReload) return;
     try {
-      const res = await fetch(`${qaUrl}?v=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetch(...(await versionedFetchArgs(qaUrl, 'qa_hash', forceReload)));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       buildQaIndexes(data);
@@ -3803,7 +3825,7 @@
     const statusEl = document.getElementById('loadStatus');
     statusEl.textContent = '正在同步最新卡表...';
     try {
-      const res = await fetch(`./all_cards.json?t=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetch(...(await versionedFetchArgs('./all_cards.json', 'cards_hash', isManual)));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       initData(data, 'GitHub 最新版');
