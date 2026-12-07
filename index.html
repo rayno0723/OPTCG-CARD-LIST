@@ -74,6 +74,14 @@
     .rule-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .rule-links .btn { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
     .rule-links-label { font-size: 0.78rem; color: var(--muted); }
+
+    /* 遊戲規則彈窗：把各種官方規則連結集中在一起 */
+    .rules-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 12px; }
+    .rule-card { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-alt); color: var(--text); text-decoration: none; transition: border-color 0.15s ease, background 0.15s ease; }
+    .rule-card:hover, .rule-card:focus-visible { border-color: var(--accent); background: var(--panel); }
+    .rule-card strong { font-size: 0.9rem; }
+    .rule-card small { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
+    .rules-note { margin-top: 10px; font-size: 0.74rem; color: var(--muted); }
     .offline-badge {
       display: none;
       font-size: 0.72rem;
@@ -1286,11 +1294,8 @@
   </h1>
   <nav class="rule-links" aria-label="官方規則">
     <a class="btn btn-tool-sub btn-sm portal-link" href="https://bandai-card-portal.rayno60229.workers.dev/" title="回到萬代卡牌資料庫入口（OPTCG・UNION ARENA・鋼彈 GCG）">🏠 <span class="lbl-long">萬代卡牌入口</span><span class="lbl-short">入口</span></a>
-    <span class="rule-links-label">官方規則：</span>
-    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=faq" target="_blank" rel="noopener noreferrer" title="官方 Q&amp;A（另開新分頁）">❓ Q&amp;A</a>
-    <a class="btn btn-tool-sub btn-sm" href="https://www.carddass.com/bcg/zh-tw/pdf/floor-rule.pdf" target="_blank" rel="noopener noreferrer" title="官方場地規則 PDF（另開新分頁）">🏟️ <span class="lbl-long">場地規則</span><span class="lbl-short">場地</span></a>
-    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/pdf/rule_comprehensive.pdf?20260911" target="_blank" rel="noopener noreferrer" title="官方綜合規則 PDF（另開新分頁）">📘 <span class="lbl-long">通用規則</span><span class="lbl-short">規則</span></a>
-    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/news/restriction.html" target="_blank" rel="noopener noreferrer" title="官方禁止・限制卡表（另開新分頁）">🚫 <span class="lbl-long">禁限卡表</span><span class="lbl-short">禁限</span></a>
+    <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/" target="_blank" rel="noopener noreferrer" title="前往航海王卡牌官網（亞洲繁中）（另開新分頁）">🌐 <span class="lbl-long">官方網站</span><span class="lbl-short">官網</span></a>
+    <button class="btn btn-tool-sub btn-sm" type="button" id="openRulesBtn" title="規則總覽、綜合規則、Q&amp;A、場地規則、禁限卡表">📜 <span class="lbl-long">遊戲規則</span><span class="lbl-short">規則</span></button>
   </nav>
   <div class="file-loader">
     <span id="loadStatus">正在同步最新版本卡表...</span>
@@ -4046,6 +4051,31 @@
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
   }, { passive: true });
   header.addEventListener('focusin', function () { header.classList.remove('hdr-hidden'); });
+})();
+</script>
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal-content" style="max-width:560px;">
+    <button class="modal-close" id="closeRulesModal" title="關閉">&times;</button>
+    <h3 style="color:var(--accent);margin-bottom:2px;">📜 遊戲規則</h3>
+    <div style="font-size:0.78rem;color:var(--muted);">官方規則文件與相關頁面（皆另開新分頁）</div>
+    <div class="rules-list">
+      <a class="rule-card" href="https://asia-tc.onepiece-cardgame.com/rules/" target="_blank" rel="noopener noreferrer"><strong>📖 規則總覽 ↗</strong><small>官網規則頁：新手規則、各類規則文件一覽</small></a>
+      <a class="rule-card" href="https://asia-tc.onepiece-cardgame.com/pdf/rule_comprehensive.pdf?20260911" target="_blank" rel="noopener noreferrer"><strong>📘 綜合規則 ↗</strong><small>官方綜合規則 PDF</small></a>
+      <a class="rule-card" href="https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=faq" target="_blank" rel="noopener noreferrer"><strong>❓ 官方 Q&amp;A ↗</strong><small>官方問與答／卡牌判例</small></a>
+      <a class="rule-card" href="https://www.carddass.com/bcg/zh-tw/pdf/floor-rule.pdf" target="_blank" rel="noopener noreferrer"><strong>🏟️ 場地規則 ↗</strong><small>萬代卡牌遊戲場地規則 PDF</small></a>
+      <a class="rule-card" href="https://asia-tc.onepiece-cardgame.com/news/restriction.html" target="_blank" rel="noopener noreferrer"><strong>🚫 禁限卡表 ↗</strong><small>官方禁止・限制卡一覽</small></a>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const modal = document.getElementById('rulesModal');
+  const open = () => modal.classList.add('active');
+  const close = () => modal.classList.remove('active');
+  document.getElementById('openRulesBtn').addEventListener('click', open);
+  document.getElementById('closeRulesModal').addEventListener('click', close);
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('active')) close(); });
 })();
 </script>
 </body>
