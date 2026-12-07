@@ -32,7 +32,7 @@ jobs:
         run: |
           BUILD_TIME=$(TZ='Asia/Taipei' date +'%Y-%m-%d %H:%M')
           SHORT_SHA=${GITHUB_SHA::7}
-          sed -i "s/{{BUILD_VERSION}}/${BUILD_TIME} (${SHORT_SHA})/g" index.html
+          sed -i "s/{{BUILD_VERSION}}/${BUILD_TIME} (${SHORT_SHA})/g" index.html sw.js
 
       - name: 設定 GitHub Pages
         uses: actions/configure-pages@v5

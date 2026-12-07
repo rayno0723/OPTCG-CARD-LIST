@@ -1,0 +1,17 @@
+{
+  "name": "OPTCG 航海王卡牌資料庫 & 組牌器",
+  "short_name": "OPTCG 卡表",
+  "description": "航海王卡牌遊戲（繁中亞洲版）卡表查詢、判例與組牌工具，支援離線使用。非官方網站。",
+  "lang": "zh-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#1e293b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
