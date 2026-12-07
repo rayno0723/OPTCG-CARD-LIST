@@ -67,7 +67,10 @@
       z-index: 30;
     }
     header h1 { font-size: 1.12rem; color: var(--accent); display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
-    .build-tag { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+    /* 版本號＝強制更新按鈕 */
+    .build-tag { font: inherit; font-size: 0.72rem; color: var(--muted); font-weight: 400; letter-spacing: 0; background: rgba(148,163,184,0.12); border: 1px solid rgba(148,163,184,0.35); border-radius: 99px; padding: 1px 9px; cursor: pointer; white-space: nowrap; }
+    .build-tag::before { content: "⟳ "; }
+    .build-tag:hover, .build-tag:focus-visible { color: #e2e8f0; border-color: #94a3b8; }
     .file-loader { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; flex-wrap: wrap; }
 
     /* 官方規則快速連結 */
@@ -1289,11 +1292,11 @@
 <header>
   <h1>
     OPTCG 航海王卡牌組牌器
-    <span class="build-tag">版本：{{BUILD_VERSION}}</span>
+    <button type="button" class="build-tag" id="buildTag" title="點擊強制更新：清除快取（保留已下載卡圖）並重新載入最新網頁與卡表">版本：{{BUILD_VERSION}}</button>
     <span class="offline-badge" title="目前沒有網路，使用手機內的快取資料">離線模式</span>
   </h1>
   <nav class="rule-links" aria-label="官方規則">
-    <a class="btn btn-tool-sub btn-sm portal-link" href="https://bandai-card-portal.rayno60229.workers.dev/" title="回到萬代卡牌資料庫入口（OPTCG・UNION ARENA・鋼彈 GCG）">🏠 <span class="lbl-long">萬代卡牌入口</span><span class="lbl-short">入口</span></a>
+    <a class="btn btn-tool-sub btn-sm portal-link" href="https://bandai-card-portal.rayno60229.workers.dev/" title="回到萬代卡牌資料庫（OPTCG・UNION ARENA・鋼彈 GCG）">🏠 <span class="lbl-long">回資料庫</span><span class="lbl-short">資料庫</span></a>
     <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/" target="_blank" rel="noopener noreferrer" title="前往航海王卡牌官網（亞洲繁中）（另開新分頁）">🌐 <span class="lbl-long">官方網站</span><span class="lbl-short">官網</span></a>
     <button class="btn btn-tool-sub btn-sm" type="button" id="openRulesBtn" title="規則總覽、綜合規則、Q&amp;A、場地規則、禁限卡表">📜 <span class="lbl-long">遊戲規則</span><span class="lbl-short">規則</span></button>
   </nav>
@@ -1301,7 +1304,6 @@
     <span id="loadStatus">正在同步最新版本卡表...</span>
     <button class="btn btn-secondary btn-sm" id="reloadLatestBtn" title="強制重新抓取最新卡表">同步卡表</button>
     <button class="btn btn-secondary btn-sm" id="reloadQaBtn" title="重新載入最新官方卡牌判例 qa.json">同步判例</button>
-    <button class="btn btn-secondary btn-sm" id="forceRefreshBtn" title="清除快取並重新載入最新網頁程式">強制重整</button>
     <label class="btn btn-sm" for="jsonFileInput">載入 JSON</label>
     <input type="file" id="jsonFileInput" accept=".json" style="display:none" />
   </div>
@@ -3979,8 +3981,9 @@
     reader.readAsText(file, 'utf-8');
   });
 
-  document.getElementById('forceRefreshBtn').addEventListener('click', async () => {
-    showToast('正在清除快取並重新載入網頁...');
+  // 強制更新（點版本號）：清快取（保留卡圖）並重新載入最新網頁
+  async function forceUpdateApp() {
+    showToast('正在強制更新到最新版本...');
     try {
       if ('caches' in window) {
         // 保留已下載的卡圖快取（離線查卡用），其餘網頁與資料快取全部清掉
@@ -3998,7 +4001,8 @@
     const url = new URL(window.location.href);
     url.searchParams.set('v', Date.now());
     window.location.replace(url.toString());
-  });
+  }
+  document.getElementById('buildTag').addEventListener('click', forceUpdateApp);
 
   refreshRangeSelects([], true);
   renderColorSelectorUI();
