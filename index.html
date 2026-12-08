@@ -124,6 +124,7 @@
       white-space: nowrap;
     }
     .btn:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+    .detail-official-link { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; text-align: center; text-decoration: none; box-sizing: border-box; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-secondary { background: #334155; color: var(--text); }
     .btn-secondary:hover:not(:disabled) { background: #475569; }
@@ -1004,6 +1005,11 @@
         padding: 6px 6px !important;
         font-size: 0.74rem !important;
       }
+      #detailModal .detail-official-link {
+        margin-top: 4px;
+        padding: 5px 4px;
+        font-size: 0.7rem;
+      }
       #detailModal .detail-info-col {
         padding-right: 0;
       }
@@ -1541,6 +1547,7 @@
           <span class="detail-zoom-hint">🔍 放大</span>
         </div>
         <button class="btn" id="modalAddBtn" style="width:100%;margin-top:10px;padding:10px;">+ 加入牌組</button>
+        <a class="btn btn-secondary detail-official-link" id="modalOfficialLink" href="#" target="_blank" rel="noopener noreferrer" title="在官方網站開啟這張卡（另開新分頁）">🌐 官方原頁 ↗</a>
       </div>
       <div class="detail-info-col">
         <div style="color:var(--accent);font-weight:700;" id="modalMetaTop"></div>
@@ -3398,6 +3405,9 @@
       trigBox.style.display = 'none';
     }
 
+    // 官網沒有單卡頁：以卡號搜尋卡表，會列出這張卡的所有版本（含異圖）
+    document.getElementById('modalOfficialLink').href =
+      'https://asia-tc.onepiece-cardgame.com/cardlist/?freewords=' + encodeURIComponent(card.card_no || String(card.uid || '').replace(/_.*$/, ''));
     document.getElementById('modalAddBtn').textContent =
       card.type === 'LEADER' ? '設為領航卡' : '+ 加入牌組';
     document.getElementById('detailModal').classList.add('active');
