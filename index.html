@@ -198,20 +198,29 @@
     }
     .filter-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; max-width: 100%; }
     .fg-search { grid-column: span 4; }
-    .fg-series { grid-column: span 3; }
-    .fg-getinfo { grid-column: span 3; }
-    .fg-color { grid-column: span 2; }
+    .fg-series { grid-column: span 4; }
+    .fg-getinfo { grid-column: span 4; }
+    .fg-color { grid-column: span 4; }
     .fg-type { grid-column: span 2; }
     .fg-rarity { grid-column: span 2; }
     .fg-keyword { grid-column: span 2; }
     .fg-feature { grid-column: span 2; }
     .fg-block { grid-column: span 2; }
+    /* 第一排標題長短不一（搜尋標題會換行）：標題撐高、輸入框貼齊底部，三個欄位的框才會對齊 */
+    .fg-search, .fg-series, .fg-getinfo { align-self: stretch; }
+    .fg-search > label, .fg-series > label, .fg-getinfo > label { flex: 1 0 auto; }
     .fg-cost { grid-column: span 3; }
     .fg-power { grid-column: span 3; }
     .fg-counter { grid-column: span 2; }
     .fg-actions { grid-column: span 2; justify-content: flex-end; gap: 7px; }
 
-    .color-multi-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    /* 顏色：選單與「雙色」勾選同一排，已選顏色標籤在下方（沒選時不佔空間） */
+    .color-multi-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+    .color-multi-wrap > select { flex: 1 1 150px; min-width: 0; }
+    .color-multi-wrap > .multicolor-toggle-row { order: 2; }
+    .color-multi-wrap > .selected-color-tags { order: 3; flex: 1 1 100%; }
+    .color-multi-wrap > .color-lock-hint { order: 4; flex: 1 1 100%; }
+    .selected-color-tags:empty { display: none; }
     .selected-color-tags {
       display: flex;
       flex-wrap: wrap;
@@ -483,6 +492,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .filter-group { grid-column: span 1 !important; }
+      .filter-panel .fg-color { grid-column: 1 / -1 !important; }
       .fg-actions { justify-content: flex-start !important; }
 
       .deck-sidebar {
@@ -708,6 +718,20 @@
       font-size: 0.82rem;
     }
     .deck-row.invalid-color { border-color: var(--danger); }
+    /* 禁限卡標示（與鋼彈站相同） */
+    .ban-badge {
+      position: absolute; top: 6px; left: 6px; z-index: 2;
+      font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 99px;
+      color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); pointer-events: none;
+    }
+    .ban-badge.ban-banned, .ban-tag.ban-banned { background: #dc2626; }
+    .ban-badge.ban-limited, .ban-tag.ban-limited { background: #d97706; }
+    .ban-badge.ban-pair, .ban-tag.ban-pair { background: #7c3aed; }
+    .ban-tag { font-size: 0.64rem; font-weight: 700; padding: 1px 6px; border-radius: 99px; color: #fff; margin-left: 4px; vertical-align: middle; }
+    .ban-note { font-size: 0.8rem; padding: 6px 10px; border-radius: 6px; margin-bottom: 8px; border: 1px solid; }
+    .ban-note.ban-banned { background: rgba(220,38,38,.15); border-color: #dc2626; color: #fca5a5; }
+    .ban-note.ban-limited { background: rgba(217,119,6,.15); border-color: #d97706; color: #fcd34d; }
+    .ban-note.ban-pair { background: rgba(124,58,237,.15); border-color: #7c3aed; color: #c4b5fd; }
     .deck-row img { width: 32px; height: 45px; object-fit: cover; border-radius: 3px; cursor: pointer; }
     .deck-row-info { flex: 1; min-width: 0; cursor: pointer; }
     .deck-row-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1365,7 +1389,7 @@
       </div>
 
       <div class="filter-group fg-color">
-        <label id="colorFilterLabel">顏色（未勾選：同時含所選色；勾選雙色：限 2 色）</label>
+        <label id="colorFilterLabel">顏色（可多選，顯示全部所含顏色）</label>
         <div class="color-multi-wrap">
           <select id="colorPickerSelect">
             <option value="">＋ 選擇顏色加入...</option>
@@ -1660,6 +1684,7 @@
             </tr>
           </tbody>
         </table>
+        <div class="ban-note" id="modalBanNote" style="display:none;"></div>
         <div class="effect-box" id="modalEffect"></div>
         <div class="effect-box" id="modalTrigger" style="display:none;border-color:#eab308;"></div>
         <div class="effect-box qa-box" id="modalQaBox" style="display:none;">
@@ -2030,6 +2055,62 @@
     }
   }
 
+  // ===== 禁止・限制卡（banlist.json，由 scripts/scrape_banlist.mjs 產生） =====
+  let banlist = null;
+  let bannedSet = new Set();
+  let limitedMap = new Map();
+
+  function applyBanlist(data) {
+    banlist = data && typeof data === 'object' ? data : null;
+    bannedSet = new Set((banlist?.banned || []).map((e) => e.card_no));
+    limitedMap = new Map((banlist?.limited || []).map((e) => [e.card_no, Number(e.max) || 1]));
+  }
+
+  async function ensureBanlistLoaded(forceReload = false) {
+    try {
+      const res = await fetch(...(await versionedFetchArgs('./banlist.json', 'banlist_hash', forceReload)));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      applyBanlist(await res.json());
+      return banlist;
+    } catch (err) {
+      console.warn('載入 banlist.json 失敗：', err);
+      return null;
+    }
+  }
+
+  // 依卡號比對（官方註明含異圖卡），回傳 { kind, label, ... } 或 null
+  function getBanStatus(card) {
+    if (!card || !card.card_no) return null;
+    if (bannedSet.has(card.card_no)) return { kind: 'banned', label: '禁止' };
+    if (limitedMap.has(card.card_no)) {
+      const max = limitedMap.get(card.card_no);
+      return { kind: 'limited', label: `限制 ${max}`, max };
+    }
+    const others = [];
+    for (const p of banlist?.pairs || []) {
+      const inA = p.a.some((e) => e.card_no === card.card_no);
+      const inB = p.b.some((e) => e.card_no === card.card_no);
+      if (inA || inB) (inA ? p.b : p.a).forEach((e) => others.push(`${e.card_no} ${e.name}`));
+    }
+    if (others.length) return { kind: 'pair', label: '禁止組合', note: `不可與 ${[...new Set(others)].join('、')} 同時使用` };
+    return null;
+  }
+
+  function getBanWarnings() {
+    if (!banlist) return [];
+    const warns = [];
+    const nos = new Set([...deckEntries.values()].map(({ card }) => card.card_no));
+    if (deckLeader?.card_no) nos.add(deckLeader.card_no);
+    for (const no of nos) if (bannedSet.has(no)) warns.push(`含禁止卡 ${no}`);
+    for (const [no, max] of limitedMap) if (getCardNoTotalQty(no) > max) warns.push(`限制卡 ${no} 最多 ${max} 張`);
+    for (const p of banlist.pairs || []) {
+      const a = p.a.find((e) => nos.has(e.card_no));
+      const b = p.b.find((e) => nos.has(e.card_no));
+      if (a && b) warns.push(`禁止組合：${a.card_no} 與 ${b.card_no} 不可同時使用`);
+    }
+    return warns;
+  }
+
   function findQaForCard(card) {
     if (!card) return [];
     const candidates = [card.card_no, card.uid].filter(Boolean);
@@ -2240,7 +2321,7 @@
 
     labelEl.textContent = dualColorMode
       ? '顏色（雙色模式：最多選 2 色）'
-      : '顏色（可選多色，顯示同時含所有色卡片）';
+      : '顏色（可多選，顯示全部所含顏色）';
 
     tagsEl.innerHTML = selectedColors
       .map(
@@ -2492,8 +2573,9 @@
       return cardColors.length === 2 && cardColors.includes(c1) && cardColors.includes(c2);
     }
 
+    // 一般模式：顯示含任一所選顏色的卡（多色卡只要含其中一色就會出現）；要找「同時含兩色」請勾選雙色
     if (selectedColors.length > 0) {
-      return selectedColors.every((col) => cardColors.includes(col));
+      return selectedColors.some((col) => cardColors.includes(col));
     }
 
     return true;
@@ -2878,6 +2960,12 @@
   function addCardToDeck(card, silent = false) {
     if (!card) return;
 
+    const ban = getBanStatus(card);
+    if (ban?.kind === 'banned' && !silent) {
+      showToast(`${card.card_no} 為禁止卡，不能放入牌組`, true);
+      return;
+    }
+
     if (card.type === 'LEADER') {
       deckLeader = card;
       if (!silent) showToast(`領航卡：${card.name}`);
@@ -2892,8 +2980,9 @@
       return;
     }
 
-    if (getCardNoTotalQty(card.card_no) >= 4) {
-      if (!silent) showToast(`${card.card_no} 最多放 4 張！`, true);
+    const copyLimit = ban?.kind === 'limited' ? ban.max : 4;
+    if (getCardNoTotalQty(card.card_no) >= copyLimit) {
+      if (!silent) showToast(`${card.card_no} 最多放 ${copyLimit} 張${ban?.kind === 'limited' ? '（限制卡）' : ''}！`, true);
       return;
     }
 
@@ -2990,9 +3079,12 @@
     });
 
     const warnEl = document.getElementById('colorWarning');
-    if (illegalColors.size > 0) {
+    const warnMsgs = [];
+    if (illegalColors.size > 0) warnMsgs.push(`⚠ 顏色違規警告：包含領航卡（${deckLeader.color}）以外的顏色卡片！`);
+    getBanWarnings().forEach((w) => warnMsgs.push(`🚫 ${w}`));
+    if (warnMsgs.length > 0) {
       warnEl.style.display = 'block';
-      warnEl.textContent = `⚠ 顏色違規警告：包含領航卡（${deckLeader.color}）以外的顏色卡片！`;
+      warnEl.innerHTML = warnMsgs.map(escapeHtmlBasic).join('<br>');
     } else {
       warnEl.style.display = 'none';
     }
@@ -3029,11 +3121,13 @@
       .map(({ card, qty }) => {
         const isInvalid = deckLeader && !card._colors.every((col) => deckLeader._colors.includes(col));
         const costText = formatCostDisplay(card);
+        const ban = getBanStatus(card);
+        const banTag = ban ? `<span class="ban-tag ban-${ban.kind}">${ban.label}</span>` : '';
         return `
-          <div class="deck-row ${isInvalid ? 'invalid-color' : ''}">
+          <div class="deck-row ${isInvalid || ban?.kind === 'banned' ? 'invalid-color' : ''}">
             ${renderCardImgTag(card, `onclick="openCardModalByUid('${card.uid}')"`)}
             <div class="deck-row-info" onclick="openCardModalByUid('${card.uid}')">
-              <div class="deck-row-name">${card.name}</div>
+              <div class="deck-row-name">${card.name}${banTag}</div>
               <div class="deck-row-sub">${card.uid} · 費${costText} · ${card.color}</div>
             </div>
             <div class="deck-row-ctrl">
@@ -3075,12 +3169,14 @@
           c.type === 'LEADER'
             ? deckLeader?.uid === c.uid ? 'LEADER' : ''
             : deckEntries.get(c.uid)?.qty || '';
+        const ban = getBanStatus(c);
 
         return `
           <div class="card-item">
             <div class="card-img-wrap" onclick="openCardModalByUid('${c.uid}')">
               ${renderCardImgTag(c, 'loading="lazy"')}
               ${inDeckQty ? `<div class="in-deck-badge">${inDeckQty}</div>` : ''}
+              ${ban ? `<div class="ban-badge ban-${ban.kind}">${ban.label}</div>` : ''}
               <div class="card-actions-overlay" onclick="event.stopPropagation()">
                 ${deckEntries.has(c.uid) ? `<button class="quick-btn" title="減少 1 張" onclick="removeCardFromDeck('${c.uid}')">-</button>` : ''}
                 <button class="quick-btn" title="加入牌組" onclick="addCardByUid('${c.uid}')">+</button>
@@ -3419,6 +3515,19 @@
     document.getElementById('modalGetInfo').textContent = stripHtmlTags(card.get_info) || '-';
 
     document.getElementById('modalEffect').innerHTML = formatEffectHtml(card.effect);
+
+    const ban = getBanStatus(card);
+    const banNote = document.getElementById('modalBanNote');
+    if (ban) {
+      banNote.style.display = 'block';
+      banNote.className = `ban-note ban-${ban.kind}`;
+      banNote.textContent =
+        ban.kind === 'banned' ? '🚫 禁止卡牌：不可以放入牌組（含異圖卡）' :
+        ban.kind === 'limited' ? `⚠ 限制卡牌：牌組中只可以放入 ${ban.max} 張` :
+        `⚠ 禁止組合：${ban.note}`;
+    } else {
+      banNote.style.display = 'none';
+    }
 
     const trigBox = document.getElementById('modalTrigger');
     if (card.trigger && card.trigger !== '-') {
@@ -4044,6 +4153,9 @@
   syncBackToTopVisibility();
   ensureQaLoaded('./qa.json', false).then(() => {
     if (allCards.length > 0) applyFilters();
+  });
+  ensureBanlistLoaded(false).then(() => {
+    if (allCards.length > 0) { renderCards(); updateDeckUI(); }
   });
   loadLatestCardsFromGitHub(false);
 

@@ -1,0 +1,103 @@
+{
+ "source": "https://asia-tc.onepiece-cardgame.com/news/restriction.html",
+ "banned": [
+  {
+   "card_no": "OP06-047",
+   "name": "夏洛特・普琳"
+  },
+  {
+   "card_no": "OP03-040",
+   "name": "娜美"
+  },
+  {
+   "card_no": "OP06-086",
+   "name": "月光・摩利亞"
+  },
+  {
+   "card_no": "ST10-001",
+   "name": "托拉法爾加・羅"
+  },
+  {
+   "card_no": "OP06-116",
+   "name": "排擊"
+  },
+  {
+   "card_no": "OP14-020",
+   "name": "喬拉可爾・密佛格"
+  }
+ ],
+ "limited": [],
+ "pairs": [
+  {
+   "a": [
+    {
+     "card_no": "OP11-040",
+     "name": "蒙其・D・魯夫"
+    }
+   ],
+   "b": [
+    {
+     "card_no": "OP11-067",
+     "name": "夏洛特・卡塔克利"
+    }
+   ]
+  },
+  {
+   "a": [
+    {
+     "card_no": "OP11-040",
+     "name": "蒙其・D・魯夫"
+    }
+   ],
+   "b": [
+    {
+     "card_no": "OP08-069",
+     "name": "夏洛特・莉莉"
+    }
+   ]
+  },
+  {
+   "a": [
+    {
+     "card_no": "OP07-115",
+     "name": "救命啊～!!!"
+    }
+   ],
+   "b": [
+    {
+     "card_no": "EB04-058",
+     "name": "波爾薩利諾"
+    }
+   ]
+  },
+  {
+   "a": [
+    {
+     "card_no": "EB05-001",
+     "name": "珠寶・波妮"
+    }
+   ],
+   "b": [
+    {
+     "card_no": "OP13-001",
+     "name": "蒙其・D・魯夫"
+    }
+   ]
+  },
+  {
+   "a": [
+    {
+     "card_no": "EB05-001",
+     "name": "珠寶・波妮"
+    }
+   ],
+   "b": [
+    {
+     "card_no": "OP01-002",
+     "name": "托拉法爾加・羅"
+    }
+   ]
+  }
+ ],
+ "published": "2026-11-28"
+}
