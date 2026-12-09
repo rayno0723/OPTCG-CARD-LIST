@@ -19,7 +19,7 @@ const SHELL_FILES = [
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];
-const DATA_FILES = ['all_cards.json', 'qa.json', 'version.json'];
+const DATA_FILES = ['all_cards.json', 'qa.json', 'banlist.json', 'version.json'];
 const IMAGE_HOSTS = ['wsrv.nl', 'onepiece-cardgame.com'];
 const LIB_HOSTS = ['cdn.jsdelivr.net'];
 
