@@ -6,6 +6,8 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- 不讓 Google 等搜尋引擎收錄（只是不被搜尋，知道網址仍可進入） -->
+  <meta name="robots" content="noindex, nofollow, noarchive" />
   <title>OPTCG 航海王卡牌資料庫 & 組牌器</title>
   <!-- PWA：可安裝到主畫面、離線使用 -->
   <link rel="manifest" href="./manifest.json" />
@@ -67,7 +69,10 @@
       z-index: 30;
     }
     header h1 { font-size: 1.12rem; color: var(--accent); display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
-    .build-tag { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+    /* 版本號＝強制更新按鈕 */
+    .build-tag { font: inherit; font-size: 0.72rem; color: var(--muted); font-weight: 400; letter-spacing: 0; background: rgba(148,163,184,0.12); border: 1px solid rgba(148,163,184,0.35); border-radius: 99px; padding: 1px 9px; cursor: pointer; white-space: nowrap; }
+    .build-tag::before { content: "⟳ "; }
+    .build-tag:hover, .build-tag:focus-visible { color: #e2e8f0; border-color: #94a3b8; }
     .file-loader { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; flex-wrap: wrap; }
 
     /* 官方規則快速連結 */
@@ -119,6 +124,7 @@
       white-space: nowrap;
     }
     .btn:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+    .detail-official-link { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; text-align: center; text-decoration: none; box-sizing: border-box; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-secondary { background: #334155; color: var(--text); }
     .btn-secondary:hover:not(:disabled) { background: #475569; }
@@ -192,20 +198,29 @@
     }
     .filter-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; max-width: 100%; }
     .fg-search { grid-column: span 4; }
-    .fg-series { grid-column: span 3; }
-    .fg-getinfo { grid-column: span 3; }
-    .fg-color { grid-column: span 2; }
+    .fg-series { grid-column: span 4; }
+    .fg-getinfo { grid-column: span 4; }
+    .fg-color { grid-column: span 4; }
     .fg-type { grid-column: span 2; }
     .fg-rarity { grid-column: span 2; }
     .fg-keyword { grid-column: span 2; }
     .fg-feature { grid-column: span 2; }
     .fg-block { grid-column: span 2; }
+    /* 第一排標題長短不一（搜尋標題會換行）：標題撐高、輸入框貼齊底部，三個欄位的框才會對齊 */
+    .fg-search, .fg-series, .fg-getinfo { align-self: stretch; }
+    .fg-search > label, .fg-series > label, .fg-getinfo > label { flex: 1 0 auto; }
     .fg-cost { grid-column: span 3; }
     .fg-power { grid-column: span 3; }
     .fg-counter { grid-column: span 2; }
     .fg-actions { grid-column: span 2; justify-content: flex-end; gap: 7px; }
 
-    .color-multi-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    /* 顏色：選單與「雙色」勾選同一排，已選顏色標籤在下方（沒選時不佔空間） */
+    .color-multi-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+    .color-multi-wrap > select { flex: 1 1 150px; min-width: 0; }
+    .color-multi-wrap > .multicolor-toggle-row { order: 2; }
+    .color-multi-wrap > .selected-color-tags { order: 3; flex: 1 1 100%; }
+    .color-multi-wrap > .color-lock-hint { order: 4; flex: 1 1 100%; }
+    .selected-color-tags:empty { display: none; }
     .selected-color-tags {
       display: flex;
       flex-wrap: wrap;
@@ -477,6 +492,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .filter-group { grid-column: span 1 !important; }
+      .filter-panel .fg-color { grid-column: 1 / -1 !important; }
       .fg-actions { justify-content: flex-start !important; }
 
       .deck-sidebar {
@@ -573,6 +589,9 @@
       }
       header .rule-links::-webkit-scrollbar, header .file-loader::-webkit-scrollbar { display: none; }
       header .rule-links .btn, header .file-loader .btn { flex: 0 0 auto; white-space: nowrap; }
+      /* 第一排（回資料庫／官網／規則…）放大方便點選：平均撐滿整排，放不下時仍可左右滑動 */
+      header .rule-links { gap: 5px; }
+      header .rule-links .btn { flex: 1 0 auto; justify-content: center; min-height: 38px; padding: 7px 8px; font-size: 0.84rem; gap: 3px; border-radius: 8px; }
       header .lbl-long { display: none; }
       header .lbl-short { display: inline; }
     }
@@ -699,6 +718,20 @@
       font-size: 0.82rem;
     }
     .deck-row.invalid-color { border-color: var(--danger); }
+    /* 禁限卡標示（與鋼彈站相同） */
+    .ban-badge {
+      position: absolute; top: 6px; left: 6px; z-index: 2;
+      font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 99px;
+      color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); pointer-events: none;
+    }
+    .ban-badge.ban-banned, .ban-tag.ban-banned { background: #dc2626; }
+    .ban-badge.ban-limited, .ban-tag.ban-limited { background: #d97706; }
+    .ban-badge.ban-pair, .ban-tag.ban-pair { background: #7c3aed; }
+    .ban-tag { font-size: 0.64rem; font-weight: 700; padding: 1px 6px; border-radius: 99px; color: #fff; margin-left: 4px; vertical-align: middle; }
+    .ban-note { font-size: 0.8rem; padding: 6px 10px; border-radius: 6px; margin-bottom: 8px; border: 1px solid; }
+    .ban-note.ban-banned { background: rgba(220,38,38,.15); border-color: #dc2626; color: #fca5a5; }
+    .ban-note.ban-limited { background: rgba(217,119,6,.15); border-color: #d97706; color: #fcd34d; }
+    .ban-note.ban-pair { background: rgba(124,58,237,.15); border-color: #7c3aed; color: #c4b5fd; }
     .deck-row img { width: 32px; height: 45px; object-fit: cover; border-radius: 3px; cursor: pointer; }
     .deck-row-info { flex: 1; min-width: 0; cursor: pointer; }
     .deck-row-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -999,6 +1032,11 @@
         padding: 6px 6px !important;
         font-size: 0.74rem !important;
       }
+      #detailModal .detail-official-link {
+        margin-top: 4px;
+        padding: 5px 4px;
+        font-size: 0.7rem;
+      }
       #detailModal .detail-info-col {
         padding-right: 0;
       }
@@ -1282,6 +1320,25 @@
     .lbl-short { display: none; }
     header { transition: transform 0.22s ease; }
     header.hdr-hidden { transform: translateY(-100%); box-shadow: none; }
+  
+    /* 加到主畫面：按鈕平常隱藏，JS 判斷可安裝（Android/Chrome）或 iOS 才顯示；已用主畫面 App 開啟時不顯示 */
+    .a2hs-btn { border-color: #38bdf8 !important; color: #38bdf8 !important; }
+    .a2hs-btn[hidden] { display: none !important; }
+    .a2hs-dialog {
+      width: min(92vw, 420px); max-height: 86dvh; overflow-y: auto;
+      background: var(--panel, #1e293b); color: var(--text, #f1f5f9);
+      border: 1px solid #38bdf8; border-radius: 12px; padding: 16px 18px 18px;
+      box-shadow: 0 20px 50px -10px rgba(0,0,0,.7);
+    }
+    .a2hs-dialog::backdrop { background: rgba(2,6,23,.7); }
+    .a2hs-dialog h3 { margin: 0 32px 6px 0; font-size: 1.05rem; color: #38bdf8; }
+    .a2hs-dialog .a2hs-why { margin: 0 0 12px; font-size: .82rem; color: var(--muted, #94a3b8); line-height: 1.55; }
+    .a2hs-dialog ol { margin: 0; padding-left: 1.3em; font-size: .9rem; line-height: 1.75; }
+    .a2hs-dialog ol b { color: #38bdf8; }
+    .a2hs-dialog .a2hs-note { margin: 10px 0 0; font-size: .78rem; color: var(--muted, #94a3b8); line-height: 1.55; }
+    .a2hs-dialog .a2hs-warn { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.45); font-size: .84rem; line-height: 1.55; }
+    .a2hs-dialog .a2hs-x { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--muted, #94a3b8); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 4px 8px; }
+    .a2hs-dialog .a2hs-ok { display: block; width: 100%; margin-top: 14px; padding: 9px; border-radius: 8px; border: 0; background: #38bdf8; color: #0f172a; font-weight: 700; font-size: .92rem; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -1289,19 +1346,19 @@
 <header>
   <h1>
     OPTCG 航海王卡牌組牌器
-    <span class="build-tag">版本：{{BUILD_VERSION}}</span>
+    <button type="button" class="build-tag" id="buildTag" title="點擊強制更新：清除快取（保留已下載卡圖）並重新載入最新網頁與卡表">版本：{{BUILD_VERSION}}</button>
     <span class="offline-badge" title="目前沒有網路，使用手機內的快取資料">離線模式</span>
   </h1>
   <nav class="rule-links" aria-label="官方規則">
-    <a class="btn btn-tool-sub btn-sm portal-link" href="https://bandai-card-portal.rayno60229.workers.dev/" title="回到萬代卡牌資料庫入口（OPTCG・UNION ARENA・鋼彈 GCG）">🏠 <span class="lbl-long">萬代卡牌入口</span><span class="lbl-short">入口</span></a>
+    <a class="btn btn-tool-sub btn-sm portal-link" href="https://bandai-card-portal.rayno60229.workers.dev/" title="回到萬代卡牌資料庫（OPTCG・UNION ARENA・鋼彈 GCG）">🏠 <span class="lbl-long">回資料庫</span><span class="lbl-short">資料庫</span></a>
     <a class="btn btn-tool-sub btn-sm" href="https://asia-tc.onepiece-cardgame.com/" target="_blank" rel="noopener noreferrer" title="前往航海王卡牌官網（亞洲繁中）（另開新分頁）">🌐 <span class="lbl-long">官方網站</span><span class="lbl-short">官網</span></a>
     <button class="btn btn-tool-sub btn-sm" type="button" id="openRulesBtn" title="規則總覽、綜合規則、Q&amp;A、場地規則、禁限卡表">📜 <span class="lbl-long">遊戲規則</span><span class="lbl-short">規則</span></button>
+    <button class="btn btn-tool-sub btn-sm a2hs-btn" type="button" id="a2hsBtn" hidden title="把本站加到手機主畫面，像 App 一樣全螢幕開啟、沒網路也能查">📲 <span class="lbl-long">加到主畫面</span><span class="lbl-short">安裝</span></button>
   </nav>
   <div class="file-loader">
     <span id="loadStatus">正在同步最新版本卡表...</span>
     <button class="btn btn-secondary btn-sm" id="reloadLatestBtn" title="強制重新抓取最新卡表">同步卡表</button>
     <button class="btn btn-secondary btn-sm" id="reloadQaBtn" title="重新載入最新官方卡牌判例 qa.json">同步判例</button>
-    <button class="btn btn-secondary btn-sm" id="forceRefreshBtn" title="清除快取並重新載入最新網頁程式">強制重整</button>
     <label class="btn btn-sm" for="jsonFileInput">載入 JSON</label>
     <input type="file" id="jsonFileInput" accept=".json" style="display:none" />
   </div>
@@ -1332,7 +1389,7 @@
       </div>
 
       <div class="filter-group fg-color">
-        <label id="colorFilterLabel">顏色（未勾選：同時含所選色；勾選雙色：限 2 色）</label>
+        <label id="colorFilterLabel">顏色（可多選，顯示全部所含顏色）</label>
         <div class="color-multi-wrap">
           <select id="colorPickerSelect">
             <option value="">＋ 選擇顏色加入...</option>
@@ -1537,6 +1594,7 @@
           <span class="detail-zoom-hint">🔍 放大</span>
         </div>
         <button class="btn" id="modalAddBtn" style="width:100%;margin-top:10px;padding:10px;">+ 加入牌組</button>
+        <a class="btn btn-secondary detail-official-link" id="modalOfficialLink" href="#" target="_blank" rel="noopener noreferrer" title="在官方網站開啟這張卡（另開新分頁）">🌐 官方原頁 ↗</a>
       </div>
       <div class="detail-info-col">
         <div style="color:var(--accent);font-weight:700;" id="modalMetaTop"></div>
@@ -1626,6 +1684,7 @@
             </tr>
           </tbody>
         </table>
+        <div class="ban-note" id="modalBanNote" style="display:none;"></div>
         <div class="effect-box" id="modalEffect"></div>
         <div class="effect-box" id="modalTrigger" style="display:none;border-color:#eab308;"></div>
         <div class="effect-box qa-box" id="modalQaBox" style="display:none;">
@@ -1997,6 +2056,62 @@
     }
   }
 
+  // ===== 禁止・限制卡（banlist.json，由 scripts/scrape_banlist.mjs 產生） =====
+  let banlist = null;
+  let bannedSet = new Set();
+  let limitedMap = new Map();
+
+  function applyBanlist(data) {
+    banlist = data && typeof data === 'object' ? data : null;
+    bannedSet = new Set((banlist?.banned || []).map((e) => e.card_no));
+    limitedMap = new Map((banlist?.limited || []).map((e) => [e.card_no, Number(e.max) || 1]));
+  }
+
+  async function ensureBanlistLoaded(forceReload = false) {
+    try {
+      const res = await fetch(...(await versionedFetchArgs('./banlist.json', 'banlist_hash', forceReload)));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      applyBanlist(await res.json());
+      return banlist;
+    } catch (err) {
+      console.warn('載入 banlist.json 失敗：', err);
+      return null;
+    }
+  }
+
+  // 依卡號比對（官方註明含異圖卡），回傳 { kind, label, ... } 或 null
+  function getBanStatus(card) {
+    if (!card || !card.card_no) return null;
+    if (bannedSet.has(card.card_no)) return { kind: 'banned', label: '禁止' };
+    if (limitedMap.has(card.card_no)) {
+      const max = limitedMap.get(card.card_no);
+      return { kind: 'limited', label: `限制 ${max}`, max };
+    }
+    const others = [];
+    for (const p of banlist?.pairs || []) {
+      const inA = p.a.some((e) => e.card_no === card.card_no);
+      const inB = p.b.some((e) => e.card_no === card.card_no);
+      if (inA || inB) (inA ? p.b : p.a).forEach((e) => others.push(`${e.card_no} ${e.name}`));
+    }
+    if (others.length) return { kind: 'pair', label: '禁止組合', note: `不可與 ${[...new Set(others)].join('、')} 同時使用` };
+    return null;
+  }
+
+  function getBanWarnings() {
+    if (!banlist) return [];
+    const warns = [];
+    const nos = new Set([...deckEntries.values()].map(({ card }) => card.card_no));
+    if (deckLeader?.card_no) nos.add(deckLeader.card_no);
+    for (const no of nos) if (bannedSet.has(no)) warns.push(`含禁止卡 ${no}`);
+    for (const [no, max] of limitedMap) if (getCardNoTotalQty(no) > max) warns.push(`限制卡 ${no} 最多 ${max} 張`);
+    for (const p of banlist.pairs || []) {
+      const a = p.a.find((e) => nos.has(e.card_no));
+      const b = p.b.find((e) => nos.has(e.card_no));
+      if (a && b) warns.push(`禁止組合：${a.card_no} 與 ${b.card_no} 不可同時使用`);
+    }
+    return warns;
+  }
+
   function findQaForCard(card) {
     if (!card) return [];
     const candidates = [card.card_no, card.uid].filter(Boolean);
@@ -2208,7 +2323,7 @@
 
     labelEl.textContent = dualColorMode
       ? '顏色（雙色模式：最多選 2 色）'
-      : '顏色（可選多色，顯示同時含所有色卡片）';
+      : '顏色（可多選，顯示全部所含顏色）';
 
     tagsEl.innerHTML = selectedColors
       .map(
@@ -2460,8 +2575,9 @@
       return cardColors.length === 2 && cardColors.includes(c1) && cardColors.includes(c2);
     }
 
+    // 一般模式：顯示含任一所選顏色的卡（多色卡只要含其中一色就會出現）；要找「同時含兩色」請勾選雙色
     if (selectedColors.length > 0) {
-      return selectedColors.every((col) => cardColors.includes(col));
+      return selectedColors.some((col) => cardColors.includes(col));
     }
 
     return true;
@@ -2847,6 +2963,12 @@
   function addCardToDeck(card, silent = false) {
     if (!card) return;
 
+    const ban = getBanStatus(card);
+    if (ban?.kind === 'banned' && !silent) {
+      showToast(`${card.card_no} 為禁止卡，不能放入牌組`, true);
+      return;
+    }
+
     if (card.type === 'LEADER') {
       deckLeader = card;
       if (!silent) showToast(`領航卡：${card.name}`);
@@ -2861,8 +2983,9 @@
       return;
     }
 
-    if (getCardNoTotalQty(card.card_no) >= 4) {
-      if (!silent) showToast(`${card.card_no} 最多放 4 張！`, true);
+    const copyLimit = ban?.kind === 'limited' ? ban.max : 4;
+    if (getCardNoTotalQty(card.card_no) >= copyLimit) {
+      if (!silent) showToast(`${card.card_no} 最多放 ${copyLimit} 張${ban?.kind === 'limited' ? '（限制卡）' : ''}！`, true);
       return;
     }
 
@@ -2959,9 +3082,12 @@
     });
 
     const warnEl = document.getElementById('colorWarning');
-    if (illegalColors.size > 0) {
+    const warnMsgs = [];
+    if (illegalColors.size > 0) warnMsgs.push(`⚠ 顏色違規警告：包含領航卡（${deckLeader.color}）以外的顏色卡片！`);
+    getBanWarnings().forEach((w) => warnMsgs.push(`🚫 ${w}`));
+    if (warnMsgs.length > 0) {
       warnEl.style.display = 'block';
-      warnEl.textContent = `⚠ 顏色違規警告：包含領航卡（${deckLeader.color}）以外的顏色卡片！`;
+      warnEl.innerHTML = warnMsgs.map(escapeHtmlBasic).join('<br>');
     } else {
       warnEl.style.display = 'none';
     }
@@ -2998,11 +3124,13 @@
       .map(({ card, qty }) => {
         const isInvalid = deckLeader && !card._colors.every((col) => deckLeader._colors.includes(col));
         const costText = formatCostDisplay(card);
+        const ban = getBanStatus(card);
+        const banTag = ban ? `<span class="ban-tag ban-${ban.kind}">${escapeHtmlBasic(ban.label)}</span>` : '';
         return `
-          <div class="deck-row ${isInvalid ? 'invalid-color' : ''}">
+          <div class="deck-row ${isInvalid || ban?.kind === 'banned' ? 'invalid-color' : ''}">
             ${renderCardImgTag(card, `onclick="openCardModalByUid('${card.uid}')"`)}
             <div class="deck-row-info" onclick="openCardModalByUid('${card.uid}')">
-              <div class="deck-row-name">${escapeHtmlBasic(card.name)}</div>
+              <div class="deck-row-name">${escapeHtmlBasic(card.name)}${banTag}</div>
               <div class="deck-row-sub">${escapeHtmlBasic(card.uid)} · 費${escapeHtmlBasic(costText)} · ${escapeHtmlBasic(card.color)}</div>
             </div>
             <div class="deck-row-ctrl">
@@ -3044,12 +3172,14 @@
           c.type === 'LEADER'
             ? deckLeader?.uid === c.uid ? 'LEADER' : ''
             : deckEntries.get(c.uid)?.qty || '';
+        const ban = getBanStatus(c);
 
         return `
           <div class="card-item">
             <div class="card-img-wrap" onclick="openCardModalByUid('${c.uid}')">
               ${renderCardImgTag(c, 'loading="lazy"')}
               ${inDeckQty ? `<div class="in-deck-badge">${inDeckQty}</div>` : ''}
+              ${ban ? `<div class="ban-badge ban-${ban.kind}">${escapeHtmlBasic(ban.label)}</div>` : ''}
               <div class="card-actions-overlay" onclick="event.stopPropagation()">
                 ${deckEntries.has(c.uid) ? `<button class="quick-btn" title="減少 1 張" onclick="removeCardFromDeck('${c.uid}')">-</button>` : ''}
                 <button class="quick-btn" title="加入牌組" onclick="addCardByUid('${c.uid}')">+</button>
@@ -3389,6 +3519,19 @@
 
     document.getElementById('modalEffect').innerHTML = formatEffectHtml(card.effect);
 
+    const ban = getBanStatus(card);
+    const banNote = document.getElementById('modalBanNote');
+    if (ban) {
+      banNote.style.display = 'block';
+      banNote.className = `ban-note ban-${ban.kind}`;
+      banNote.textContent =
+        ban.kind === 'banned' ? '🚫 禁止卡牌：不可以放入牌組（含異圖卡）' :
+        ban.kind === 'limited' ? `⚠ 限制卡牌：牌組中只可以放入 ${ban.max} 張` :
+        `⚠ 禁止組合：${ban.note}`;
+    } else {
+      banNote.style.display = 'none';
+    }
+
     const trigBox = document.getElementById('modalTrigger');
     if (card.trigger && card.trigger !== '-') {
       trigBox.style.display = 'block';
@@ -3397,6 +3540,9 @@
       trigBox.style.display = 'none';
     }
 
+    // 官網沒有單卡頁：以卡號搜尋卡表，會列出這張卡的所有版本（含異圖）
+    document.getElementById('modalOfficialLink').href =
+      'https://asia-tc.onepiece-cardgame.com/cardlist/?freewords=' + encodeURIComponent(card.card_no || String(card.uid || '').replace(/_.*$/, ''));
     document.getElementById('modalAddBtn').textContent =
       card.type === 'LEADER' ? '設為領航卡' : '+ 加入牌組';
     document.getElementById('detailModal').classList.add('active');
@@ -3982,8 +4128,9 @@
     reader.readAsText(file, 'utf-8');
   });
 
-  document.getElementById('forceRefreshBtn').addEventListener('click', async () => {
-    showToast('正在清除快取並重新載入網頁...');
+  // 強制更新（點版本號）：清快取（保留卡圖）並重新載入最新網頁
+  async function forceUpdateApp() {
+    showToast('正在強制更新到最新版本...');
     try {
       if ('caches' in window) {
         // 保留已下載的卡圖快取（離線查卡用），其餘網頁與資料快取全部清掉
@@ -4001,13 +4148,17 @@
     const url = new URL(window.location.href);
     url.searchParams.set('v', Date.now());
     window.location.replace(url.toString());
-  });
+  }
+  document.getElementById('buildTag').addEventListener('click', forceUpdateApp);
 
   refreshRangeSelects([], true);
   renderColorSelectorUI();
   syncBackToTopVisibility();
   ensureQaLoaded('./qa.json', false).then(() => {
     if (allCards.length > 0) applyFilters();
+  });
+  ensureBanlistLoaded(false).then(() => {
+    if (allCards.length > 0) { renderCards(); updateDeckUI(); }
   });
   loadLatestCardsFromGitHub(false);
 
@@ -4080,6 +4231,95 @@
   modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('active')) close(); });
 })();
+</script>
+<dialog class="a2hs-dialog" id="a2hsDialog" aria-labelledby="a2hsTitle">
+  <button type="button" class="a2hs-x" data-a2hs-close aria-label="關閉">&times;</button>
+  <h3 id="a2hsTitle">📲 加到主畫面</h3>
+  <p class="a2hs-why">加到主畫面後會有「OPTCG 卡表」圖示，點開就像 App 一樣全螢幕使用；開過一次的卡表和卡圖會存在手機裡，沒網路也能查。</p>
+  <div data-a2hs-os="inapp" hidden>
+    <p class="a2hs-warn">⚠️ 你現在是在 LINE／Facebook／Instagram 等 App 內建的瀏覽器開啟，這裡沒辦法加到主畫面。請先點右上或右下的「⋯」選單，選「用預設瀏覽器開啟」（iPhone 選 Safari，Android 選 Chrome），再照下面步驟操作。</p>
+  </div>
+  <div data-a2hs-os="ios" hidden>
+    <ol>
+      <li>點 Safari 下方（iPad 在右上）的<b>「分享」按鈕</b>（方框加向上箭頭 ⬆️）。</li>
+      <li>往下滑，點<b>「加入主畫面」</b>。看不到的話，點最下面的「編輯動作」把它加進來。</li>
+      <li>點右上角<b>「新增」</b>，主畫面就會出現圖示。</li>
+    </ol>
+    <p class="a2hs-note">iPhone／iPad 不支援一鍵安裝，只能從「分享」選單加入。用 iPhone 上的 Chrome 也可以：點網址列右邊的分享 ⬆️ →「加入主畫面」。</p>
+  </div>
+  <div data-a2hs-os="android" hidden>
+    <ol>
+      <li>點 Chrome 右上角的<b>「⋮」選單</b>。</li>
+      <li>點<b>「加到主畫面」</b>或<b>「安裝應用程式」</b>。</li>
+      <li>在跳出的視窗按<b>「安裝」／「新增」</b>。</li>
+    </ol>
+    <p class="a2hs-note">Samsung 網際網路：點下方「≡」選單 →「新增頁面至」→「主螢幕」。如果剛剛按過「取消」，Chrome 會暫時不再跳出安裝視窗，照上面步驟手動加就可以。</p>
+  </div>
+  <div data-a2hs-os="desktop" hidden>
+    <ol>
+      <li>Chrome／Edge：點網址列右邊的<b>「安裝」圖示</b>（螢幕加向下箭頭），或從「⋮」選單選「安裝」。</li>
+      <li>Mac 上的 Safari：選單列「檔案」→<b>「加入 Dock」</b>。</li>
+    </ol>
+  </div>
+  <button type="button" class="a2hs-ok" data-a2hs-close>知道了</button>
+</dialog>
+<script>
+  // 加到主畫面：Android/Chrome 用 beforeinstallprompt 一鍵安裝；iOS 沒有一鍵安裝，按鈕改成打開步驟說明；已從主畫面開啟（standalone）時隱藏
+  (function () {
+    const btn = document.getElementById('a2hsBtn');
+    const dlg = document.getElementById('a2hsDialog');
+    if (!btn || !dlg) return;
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isInApp = /Line\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|; wv\)/i.test(ua);
+    const mqs = ['standalone', 'fullscreen', 'minimal-ui'].map((m) => window.matchMedia('(display-mode: ' + m + ')'));
+    const isStandalone = () => navigator.standalone === true || mqs.some((mq) => mq.matches);
+    let deferredPrompt = null;
+    let installed = false;
+
+    function refresh() {
+      btn.hidden = installed || isStandalone() || !(deferredPrompt || isIOS || isAndroid);
+    }
+    function showGuide() {
+      const os = isIOS ? 'ios' : isAndroid ? 'android' : 'desktop';
+      dlg.querySelectorAll('[data-a2hs-os]').forEach((el) => {
+        const k = el.getAttribute('data-a2hs-os');
+        el.hidden = !(k === os || (k === 'inapp' && isInApp));
+      });
+      if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); // 不用瀏覽器自己的小橫幅，改由頁首按鈕觸發
+      deferredPrompt = e;
+      refresh();
+    });
+    window.addEventListener('appinstalled', () => { installed = true; deferredPrompt = null; refresh(); });
+    mqs.forEach((mq) => mq.addEventListener && mq.addEventListener('change', refresh));
+
+    btn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        const p = deferredPrompt;
+        deferredPrompt = null; // 同一個事件只能 prompt 一次
+        try {
+          p.prompt();
+          const choice = await p.userChoice;
+          if (choice && choice.outcome === 'accepted') installed = true;
+        } catch (err) {
+          showGuide();
+        }
+        refresh();
+        return;
+      }
+      showGuide();
+    });
+
+    const close = () => { if (dlg.open) dlg.close(); };
+    dlg.querySelectorAll('[data-a2hs-close]').forEach((el) => el.addEventListener('click', close));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); }); // 點背景關閉
+    refresh();
+  })();
 </script>
 </body>
 </html>
