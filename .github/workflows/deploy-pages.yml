@@ -8,9 +8,11 @@ on:
     workflows: ["Update OPTCG Card List", "Update Card QA"] # 卡表或判例更新後都重新部署
     types:
       - completed
+  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -41,7 +43,24 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: '.'
+          # 名稱加上 run_attempt：按 Re-run 時同一個 run 不會出現兩個同名 artifact
+          name: github-pages-${{ github.run_attempt }}
+
+      - name: 等待部署產物可被查到
+        # 剛上傳的 artifact 有時要幾秒後才查得到，deploy-pages 立刻查會報「No artifacts named github-pages」
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          for i in $(seq 1 12); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME" --jq '.total_count' || echo 0)
+            if [ "$n" -ge 1 ]; then echo "已找到 $NAME"; exit 0; fi
+            echo "第 $i 次尚未查到 $NAME，5 秒後重試"; sleep 5
+          done
+          echo "::warning::60 秒內仍查不到 $NAME，照樣嘗試部署"
 
       - name: 正式發布至 GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
