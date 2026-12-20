@@ -1,12 +1,12 @@
 {
-  "build_version": "20261219.2322-7a8aa46",
-  "db_version": "20261219.2322-7a8aa46-9987833bbd01",
-  "version": "20261219.2322-7a8aa46",
-  "hash": "9987833bbd01",
+  "build_version": "20261220.2350-6031851",
+  "db_version": "20261220.2350-6031851-5ff5e1ea15cd",
+  "version": "20261220.2350-6031851",
+  "hash": "5ff5e1ea15cd",
   "cards_hash": "30c38ccda281",
-  "qa_hash": "d1e2ac36857d",
+  "qa_hash": "211ca3ab744d",
   "banlist_hash": "0b2bfde869cd",
   "count": 5256,
   "qa_count": 1433,
-  "updated_at": "2026-12-19T23:22:07.707Z"
+  "updated_at": "2026-12-20T23:50:55.346Z"
 }
