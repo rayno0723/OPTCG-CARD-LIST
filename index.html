@@ -44,6 +44,8 @@
     html {
       max-width: 100%;
       overflow-x: clip;
+      /* 手機防雙擊誤縮放：touch-action 會套用到所有子元素，雙指縮放仍可用 */
+      touch-action: manipulation;
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
