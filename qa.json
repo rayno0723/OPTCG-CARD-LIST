@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-24T00:43:58Z",
-  "total": 1433,
+  "updated_at": "2026-12-25T00:38:06Z",
+  "total": 1451,
   "items": [
     {
       "id": "Q566",
@@ -27227,6 +27227,348 @@
       "a": "不可以。",
       "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST36-005",
       "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 黃 尤斯塔斯・基德【ST-36】",
+      "page": 1
+    },
+    {
+      "id": "Q1503",
+      "hash": "d44fd0367d",
+      "card_no": "ST37-001",
+      "card_nos": [
+        "ST37-001"
+      ],
+      "base_card_nos": [
+        "ST37-001"
+      ],
+      "card_name": "蒙其・D・魯夫",
+      "series": "起始牌組 沙漠公主與海賊們【ST-37】",
+      "updated_at": "2026.12.24",
+      "q": "在使用這張領航卡的卡組中，可以放入擁有數個特徵其中包含《阿拉巴斯坦王國》特徵的卡片，例如擁有《阿拉巴斯坦王國》和《動物》特徵的卡片嗎？",
+      "a": "可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST37-001",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 沙漠公主與海賊們【ST-37】",
+      "page": 1
+    },
+    {
+      "id": "Q1504",
+      "hash": "2f800899d5",
+      "card_no": "ST37-001",
+      "card_nos": [
+        "ST37-001"
+      ],
+      "base_card_nos": [
+        "ST37-001"
+      ],
+      "card_name": "蒙其・D・魯夫",
+      "series": "起始牌組 沙漠公主與海賊們【ST-37】",
+      "updated_at": "2026.12.24",
+      "q": "使用這個【攻擊時】效果抽2張卡片後，手牌暫時有8張以上。之後，在這個回合結束時，即使因為其他原因使手牌剩下7張以下，自己也必須因為這個【攻擊時】效果而廢棄手牌嗎？",
+      "a": "這種情況下，在這個回合結束時不需要廢棄手牌。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST37-001",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 沙漠公主與海賊們【ST-37】",
+      "page": 1
+    },
+    {
+      "id": "Q1505",
+      "hash": "4471614c1d",
+      "card_no": "ST37-009",
+      "card_nos": [
+        "ST37-009"
+      ],
+      "base_card_nos": [
+        "ST37-009"
+      ],
+      "card_name": "尹卡蘭姆",
+      "series": "起始牌組 沙漠公主與海賊們【ST-37】",
+      "updated_at": "2026.12.24",
+      "q": "若這張角色卡自身因對手的效果即將離開場上時，可以使用這個效果替換成將這張角色卡放置在卡組下面嗎？",
+      "a": "可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST37-009",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 沙漠公主與海賊們【ST-37】",
+      "page": 1
+    },
+    {
+      "id": "Q1506",
+      "hash": "1b7914949d",
+      "card_no": "ST37-009",
+      "card_nos": [
+        "ST37-009"
+      ],
+      "base_card_nos": [
+        "ST37-009"
+      ],
+      "card_name": "尹卡蘭姆",
+      "series": "起始牌組 沙漠公主與海賊們【ST-37】",
+      "updated_at": "2026.12.24",
+      "q": "若這張角色卡與自己其他擁有《阿拉巴斯坦王國》特徵的角色卡同時因對手的效果即將離開場上時，可以使用這個效果替換成只將這張角色卡放置在卡組下面嗎？",
+      "a": "可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST37-009",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 沙漠公主與海賊們【ST-37】",
+      "page": 1
+    },
+    {
+      "id": "Q1507",
+      "hash": "9e6172514d",
+      "card_no": "ST37-010",
+      "card_nos": [
+        "ST37-010"
+      ],
+      "base_card_nos": [
+        "ST37-010"
+      ],
+      "card_name": "寇沙",
+      "series": "起始牌組 沙漠公主與海賊們【ST-37】",
+      "updated_at": "2026.12.24",
+      "q": "使用這個【KO時】效果由哪一位玩家選擇廢棄的卡片呢？",
+      "a": "由發動這個【KO時】效果的玩家的對戰對手選擇1張自身的手牌卡片並廢棄。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST37-010",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 沙漠公主與海賊們【ST-37】",
+      "page": 1
+    },
+    {
+      "id": "Q1508",
+      "hash": "3240413f00",
+      "card_no": "ST37-013",
+      "card_nos": [
+        "ST37-013"
+      ],
+      "base_card_nos": [
+        "ST37-013"
+      ],
+      "card_name": "納菲魯塔利・薇薇＆飛毛腿",
+      "series": "起始牌組 沙漠公主與海賊們【ST-37】",
+      "updated_at": "2026.12.24",
+      "q": "使用這個【啟動主要】效果的「對手廢棄1張自身的手牌。」效果由哪一位玩家選擇廢棄的卡片呢？",
+      "a": "由發動這個【啟動主要】效果的玩家的對戰對手選擇1張自身的手牌卡片並廢棄。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST37-013",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 沙漠公主與海賊們【ST-37】",
+      "page": 1
+    },
+    {
+      "id": "Q1509",
+      "hash": "019ce87eb9",
+      "card_no": "ST37-014",
+      "card_nos": [
+        "ST37-014"
+      ],
+      "base_card_nos": [
+        "ST37-014"
+      ],
+      "card_name": "睫毛",
+      "series": "起始牌組 沙漠公主與海賊們【ST-37】",
+      "updated_at": "2026.12.24",
+      "q": "若自己的角色卡只有1張這張角色卡時，使用這個效果這張角色卡會獲得【防禦】嗎？",
+      "a": "會獲得【防禦】。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST37-014",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 沙漠公主與海賊們【ST-37】",
+      "page": 1
+    },
+    {
+      "id": "Q1510",
+      "hash": "81cd657d8c",
+      "card_no": "ST37-015",
+      "card_nos": [
+        "ST37-015"
+      ],
+      "base_card_nos": [
+        "ST37-015"
+      ],
+      "card_name": "你才是小人物吧!!!",
+      "series": "起始牌組 沙漠公主與海賊們【ST-37】",
+      "updated_at": "2026.12.24",
+      "q": "如果自己的角色卡0張時，使用這個【反擊】效果，可以讓最多1張自己的領航卡或角色卡，在這場對戰中，力量值+4000嗎？",
+      "a": "不可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST37-015",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 沙漠公主與海賊們【ST-37】",
+      "page": 1
+    },
+    {
+      "id": "Q1511",
+      "hash": "d4ac0e3549",
+      "card_no": "ST37-017",
+      "card_nos": [
+        "ST37-017"
+      ],
+      "base_card_nos": [
+        "ST37-017"
+      ],
+      "card_name": "我就是要超越你!!!!",
+      "series": "起始牌組 沙漠公主與海賊們【ST-37】",
+      "updated_at": "2026.12.24",
+      "q": "如果自己的角色卡0張時，使用這個【主要】效果，可以將最多1張對手原本力量值10000以下的角色卡放置在廢棄區嗎？",
+      "a": "不可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST37-017",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 沙漠公主與海賊們【ST-37】",
+      "page": 1
+    },
+    {
+      "id": "Q1512",
+      "hash": "13eb25cc17",
+      "card_no": "ST38-001",
+      "card_nos": [
+        "ST38-001"
+      ],
+      "base_card_nos": [
+        "ST38-001"
+      ],
+      "card_name": "Mr.0(克洛克達爾)",
+      "series": "起始牌組 巴洛克華克【ST-38】",
+      "updated_at": "2026.12.24",
+      "q": "自己沒有手牌時，使用這個【攻擊時】效果可以不廢棄1張手牌就抽1張卡片嗎？",
+      "a": "不可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST38-001",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 巴洛克華克【ST-38】",
+      "page": 1
+    },
+    {
+      "id": "Q1513",
+      "hash": "710be05c75",
+      "card_no": "ST38-001",
+      "card_nos": [
+        "ST38-001"
+      ],
+      "base_card_nos": [
+        "ST38-001"
+      ],
+      "card_name": "Mr.0(克洛克達爾)",
+      "series": "起始牌組 巴洛克華克【ST-38】",
+      "updated_at": "2026.12.24",
+      "q": "如果使用這個【啟動主要】效果KO持有【KO時】效果的角色卡時，該張角色卡的【KO時】效果是在使用這個【啟動主要】效果抽1張卡片後才發動嗎？",
+      "a": "是的，首先使用這個效果KO1張自己原本費用3以上擁有包含『B・W』特徵的角色卡、抽1張卡片。之後，發動被KO的角色卡的【KO時】效果。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST38-001",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 巴洛克華克【ST-38】",
+      "page": 1
+    },
+    {
+      "id": "Q1514",
+      "hash": "fbdd9eb2d1",
+      "card_no": "ST38-003",
+      "card_nos": [
+        "ST38-003"
+      ],
+      "base_card_nos": [
+        "ST38-003"
+      ],
+      "card_name": "Miss All星期天",
+      "series": "起始牌組 巴洛克華克【ST-38】",
+      "updated_at": "2026.12.24",
+      "q": "使用這個【KO時】效果沒有讓角色卡登場，還可以讓最多1張對手的角色卡力量值-2000嗎？",
+      "a": "可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST38-003",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 巴洛克華克【ST-38】",
+      "page": 1
+    },
+    {
+      "id": "Q1515",
+      "hash": "ccda94d6ce",
+      "card_no": "ST38-005",
+      "card_nos": [
+        "ST38-005"
+      ],
+      "base_card_nos": [
+        "ST38-005"
+      ],
+      "card_name": "Miss雙手指(薩菈)",
+      "series": "起始牌組 巴洛克華克【ST-38】",
+      "updated_at": "2026.12.24",
+      "q": "使用這個【登場時】/【KO時】效果，可以將3張查看後的卡組卡片，以「2張在卡組上面，1張在卡組下面」這種方式分別放置在卡組的上面下面嗎？",
+      "a": "不可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST38-005",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 巴洛克華克【ST-38】",
+      "page": 1
+    },
+    {
+      "id": "Q1516",
+      "hash": "e1dd9a6f25",
+      "card_no": "ST38-007",
+      "card_nos": [
+        "ST38-007"
+      ],
+      "base_card_nos": [
+        "ST38-007"
+      ],
+      "card_name": "Miss聖誕節(多蘿菲)",
+      "series": "起始牌組 巴洛克華克【ST-38】",
+      "updated_at": "2026.12.24",
+      "q": "在自己的手牌4張時，使用自己的領航卡「ST38-001 Mr.0(克洛克達爾)」的【啟動主要】效果，KO這張角色卡。這種情況下，可以使用這個【KO時】效果抽1張卡片嗎？",
+      "a": "不可以。這種情況下，先是領航卡的【啟動主要】效果，導致KO這張角色卡，在抽1張卡片後，由於是在自己手牌有5張的狀態下發動這張角色卡的【KO時】效果，所以這個【KO時】效果無法抽取卡片。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST38-007",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 巴洛克華克【ST-38】",
+      "page": 1
+    },
+    {
+      "id": "Q1517",
+      "hash": "228dba076f",
+      "card_no": "ST38-013",
+      "card_nos": [
+        "ST38-013"
+      ],
+      "base_card_nos": [
+        "ST38-013"
+      ],
+      "card_name": "Mr.5(傑姆)",
+      "series": "起始牌組 巴洛克華克【ST-38】",
+      "updated_at": "2026.12.24",
+      "q": "使用這個【KO時】的「對手廢棄2張自身的手牌。」效果由哪一位玩家選擇廢棄的卡片呢？",
+      "a": "由發動這個【KO時】效果的玩家的對戰對手選擇2張自身的手牌卡片並廢棄。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST38-013",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 巴洛克華克【ST-38】",
+      "page": 1
+    },
+    {
+      "id": "Q1518",
+      "hash": "8a4113a4ea",
+      "card_no": "ST38-016",
+      "card_nos": [
+        "ST38-016"
+      ],
+      "base_card_nos": [
+        "ST38-016"
+      ],
+      "card_name": "你以為本大爺是誰啊!!!",
+      "series": "起始牌組 巴洛克華克【ST-38】",
+      "updated_at": "2026.12.24",
+      "q": "在自己廢棄區有9張卡片時，使用手牌中的這張卡片，並發動【反擊】效果。這種情況下，可以讓最多1張自己的領航卡或角色卡，在這場對戰中，力量值+4000嗎？",
+      "a": "可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST38-016",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 巴洛克華克【ST-38】",
+      "page": 1
+    },
+    {
+      "id": "Q1519",
+      "hash": "341b7ebfe5",
+      "card_no": "ST38-017",
+      "card_nos": [
+        "ST38-017"
+      ],
+      "base_card_nos": [
+        "ST38-017"
+      ],
+      "card_name": "勝負分曉了 毒素很快就會蔓延全身",
+      "series": "起始牌組 巴洛克華克【ST-38】",
+      "updated_at": "2026.12.24",
+      "q": "使用這個【主要】效果，可以不KO對手的角色卡，但KO自己擁有包含『B・W』特徵的角色卡嗎？",
+      "a": "可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST38-017",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 巴洛克華克【ST-38】",
+      "page": 1
+    },
+    {
+      "id": "Q1520",
+      "hash": "5d56fdb9e8",
+      "card_no": "ST38-017",
+      "card_nos": [
+        "ST38-017"
+      ],
+      "base_card_nos": [
+        "ST38-017"
+      ],
+      "card_name": "勝負分曉了 毒素很快就會蔓延全身",
+      "series": "起始牌組 巴洛克華克【ST-38】",
+      "updated_at": "2026.12.24",
+      "q": "使用這個【主要】效果，可以KO對手費用5以下的角色卡，但不KO自己的角色卡嗎？",
+      "a": "可以。",
+      "url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&freewords-cardqa=ST38-017",
+      "series_url": "https://asia-tc.onepiece-cardgame.com/rules/qa.php?tab=cardqa&type=1&series=起始牌組 巴洛克華克【ST-38】",
       "page": 1
     }
   ]
